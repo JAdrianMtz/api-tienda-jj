@@ -1,4 +1,4 @@
-﻿namespace Api.Extensions;
+﻿namespace Infrastructure.Extensions;
 
 public static class IQueryableExtensions
 {
