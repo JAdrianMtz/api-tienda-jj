@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Tests/">
+    <Project Path="Tests/ApiTienda.UnitTests/ApiTienda.UnitTests.csproj" />
+  </Folder>
   <Project Path="Api/Api.csproj" />
   <Project Path="Core/Core.csproj" />
   <Project Path="Infrastructure/Infrastructure.csproj" />
