@@ -1,13 +1,10 @@
-using Api.Configuration;
 using Api.Dtos;
 using Api.Services;
 using Core.Authorization;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Results;
-using Infrastructure.UnitOfWork;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 using Moq;
 using System.Linq.Expressions;
 
@@ -32,14 +29,6 @@ public class UserServiceTests
             Email = user.Email,
             Password = "aA123456!"
         };
-        var jwtSettings = new JwtSettings
-        {
-            Issuer = "issuer",
-            Audience = "audience",
-            AccessTokenExpirationMinutes = 10,
-            RefreshTokenExpirationDays = 10,
-            SecretKey = "9876543210987654321098765432109876543210"
-        };
 
         var unitOfWorkMock = new Mock<IUnitOfWork>();
         var userRepositoryMock = new Mock<IUserRepository>();
@@ -52,15 +41,17 @@ public class UserServiceTests
                 It.IsAny<string>(), It.IsAny<bool>()))
             .ReturnsAsync(user);
 
-        var jwtSettingsOptions = Options.Create(jwtSettings);
         var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var tokenHasherMock = new Mock<IRefreshTokenHasher>();
+        var accessTokenServiceMock = new Mock<IAccessTokenService>();
+        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
+        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
 
         var userService = new UserService(
-            unitOfWorkMock.Object, 
-            jwtSettingsOptions, 
-            passwordHasherMock.Object, 
-            tokenHasherMock.Object);
+            unitOfWorkMock.Object,
+            passwordHasherMock.Object,
+            accessTokenServiceMock.Object,
+            refreshTokenServiceMock.Object,
+            refreshTokenHasherMock.Object);
 
         // Act
         var result = await userService.RegisterAsync(userRegisterDto);
@@ -88,14 +79,6 @@ public class UserServiceTests
             Email = "email",
             Password = "aA123456!"
         };
-        var jwtSettings = new JwtSettings
-        {
-            Issuer = "issuer",
-            Audience = "audience",
-            AccessTokenExpirationMinutes = 10,
-            RefreshTokenExpirationDays = 10,
-            SecretKey = "9876543210987654321098765432109876543210"
-        };
 
         var unitOfWorkMock = new Mock<IUnitOfWork>();
         var userRepositoryMock = new Mock<IUserRepository>();
@@ -118,15 +101,17 @@ public class UserServiceTests
                 It.IsAny<bool>()))
             .ReturnsAsync(new List<Role>());
 
-        var jwtSettingsOptions = Options.Create(jwtSettings);
         var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var tokenHasherMock = new Mock<IRefreshTokenHasher>();
+        var accessTokenServiceMock = new Mock<IAccessTokenService>();
+        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
+        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
 
         var userService = new UserService(
             unitOfWorkMock.Object,
-            jwtSettingsOptions,
             passwordHasherMock.Object,
-            tokenHasherMock.Object);
+            accessTokenServiceMock.Object,
+            refreshTokenServiceMock.Object,
+            refreshTokenHasherMock.Object);
 
         // Act
         var result = await userService.RegisterAsync(userRegisterDto);
@@ -175,15 +160,6 @@ public class UserServiceTests
 
         User? capturedUser = null;
 
-        var jwtSettings = new JwtSettings
-        {
-            Issuer = "issuer",
-            Audience = "audience",
-            AccessTokenExpirationMinutes = 10,
-            RefreshTokenExpirationDays = 10,
-            SecretKey = "9876543210987654321098765432109876543210"
-        };
-
         var unitOfWorkMock = new Mock<IUnitOfWork>();
         var userRepositoryMock = new Mock<IUserRepository>();
         var roleRepositoryMock = new Mock<IRoleRepository>();
@@ -212,9 +188,10 @@ public class UserServiceTests
                 It.IsAny<bool>()))
             .ReturnsAsync(new List<Role> { defaultRole });
 
-        var jwtSettingsOptions = Options.Create(jwtSettings);
         var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var tokenHasherMock = new Mock<IRefreshTokenHasher>();
+        var accessTokenServiceMock = new Mock<IAccessTokenService>();
+        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
+        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
 
         passwordHasherMock
             .Setup(passwordHasher => passwordHasher.HashPassword(
@@ -223,9 +200,10 @@ public class UserServiceTests
 
         var userService = new UserService(
             unitOfWorkMock.Object,
-            jwtSettingsOptions,
             passwordHasherMock.Object,
-            tokenHasherMock.Object);
+            accessTokenServiceMock.Object,
+            refreshTokenServiceMock.Object,
+            refreshTokenHasherMock.Object);
 
         // Act
         var result = await userService.RegisterAsync(userRegisterDto);
@@ -285,15 +263,6 @@ public class UserServiceTests
 
         User? capturedUser = null;
 
-        var jwtSettings = new JwtSettings
-        {
-            Issuer = "issuer",
-            Audience = "audience",
-            AccessTokenExpirationMinutes = 10,
-            RefreshTokenExpirationDays = 10,
-            SecretKey = "9876543210987654321098765432109876543210"
-        };
-
         var unitOfWorkMock = new Mock<IUnitOfWork>();
         var userRepositoryMock = new Mock<IUserRepository>();
         var roleRepositoryMock = new Mock<IRoleRepository>();
@@ -322,9 +291,10 @@ public class UserServiceTests
                 It.IsAny<bool>()))
             .ReturnsAsync(new List<Role> { defaultRole });
 
-        var jwtSettingsOptions = Options.Create(jwtSettings);
         var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var tokenHasherMock = new Mock<IRefreshTokenHasher>();
+        var accessTokenServiceMock = new Mock<IAccessTokenService>();
+        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
+        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
 
         passwordHasherMock
             .Setup(passwordHasher => passwordHasher.HashPassword(
@@ -333,9 +303,10 @@ public class UserServiceTests
 
         var userService = new UserService(
             unitOfWorkMock.Object,
-            jwtSettingsOptions,
             passwordHasherMock.Object,
-            tokenHasherMock.Object);
+            accessTokenServiceMock.Object,
+            refreshTokenServiceMock.Object,
+            refreshTokenHasherMock.Object);
 
         // Act
         var result = await userService.RegisterAsync(userRegisterDto);
