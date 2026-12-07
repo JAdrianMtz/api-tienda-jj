@@ -17,7 +17,7 @@ public class RefreshTokenService : IRefreshTokenService
         _jwtSettings = jwtSettingsOptions.Value;
     }
 
-    public (RefreshToken refreshToken, string plainToken) Create(int userId)
+    public (RefreshToken refreshToken, string plainRefreshToken) Create(int userId)
     {
         var randomNumber = new byte[32];
         using (var generator = RandomNumberGenerator.Create())

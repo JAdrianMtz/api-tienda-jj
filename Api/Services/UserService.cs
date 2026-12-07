@@ -106,12 +106,12 @@ public class UserService : IUserService
             return null;
 
         var (accessToken, expiresAtUtc) = _accessTokenService.Build(user);
-        var (refreshToken, plainToken) = _refreshTokenService.Create(user.Id);
+        var (refreshToken, plainRefreshToken) = _refreshTokenService.Create(user.Id);
         var loginResponse = new LoginResponseDto
         {
             AccessToken = accessToken,
             ExpiresAtUtc = expiresAtUtc,
-            RefreshToken = plainToken,
+            RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = refreshToken.ExpiresAtUtc
         };
 
@@ -136,12 +136,12 @@ public class UserService : IUserService
         }
 
         var (accessToken, expiresAtUtc) = _accessTokenService.Build(refreshTokenDb.User);
-        var (newRefreshToken, plainToken) = _refreshTokenService.Create(refreshTokenDb.User.Id);
+        var (newRefreshToken, plainRefreshToken) = _refreshTokenService.Create(refreshTokenDb.User.Id);
         var loginResponse = new LoginResponseDto
         {
             AccessToken = accessToken,
             ExpiresAtUtc = expiresAtUtc,
-            RefreshToken = plainToken,
+            RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = newRefreshToken.ExpiresAtUtc
         };
 

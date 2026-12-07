@@ -4,5 +4,5 @@ namespace Api.Services;
 
 public interface IRefreshTokenService
 {
-    (RefreshToken refreshToken, string plainToken) Create(int userId);
+    (RefreshToken refreshToken, string plainRefreshToken) Create(int userId);
 }
