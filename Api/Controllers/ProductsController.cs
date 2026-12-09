@@ -58,14 +58,8 @@ public class ProductsController : BaseApiController
 
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<ProductListDto>> CreateProduct(ProductCreateDto productCreateDto)
     {
-        if (productCreateDto is null)
-        {
-            return BadRequest();
-        }
-
         var product = _mapper.Map<Product>(productCreateDto);
         _unitOfWork.Products.Add(product);
         await _unitOfWork.SaveAsync();
@@ -76,15 +70,9 @@ public class ProductsController : BaseApiController
 
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateProduct(int id, ProductUpdateDto productUpdateDto)
     {
-        if (productUpdateDto is null)
-        {
-            return BadRequest();
-        }
-
         var product = await _unitOfWork.Products.GetByIdAsync(id, noTracking: false);
         if (product is null)
         {

@@ -19,15 +19,10 @@ public class UsersController : BaseApiController
 
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status201Created)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> RegisterAsync(UserRegisterDto userRegisterDto)
     {
-        if (userRegisterDto is null)
-        {
-            return BadRequest();
-        }
-
         var result = await _userService.RegisterAsync(userRegisterDto);
         if (result.Succeeded)
         {
@@ -38,40 +33,37 @@ public class UsersController : BaseApiController
 
         return result.Error switch
         {
-            RegisterError.UsernameAlreadyExists =>
-                Conflict(new { message = "Usuario no disponible" }),
+                RegisterError.UsernameAlreadyExists =>
+                    Problem(
+                        statusCode: StatusCodes.Status409Conflict,
+                        title: "Conflicto al registrar usuario",
+                        detail: "El nombre de usuario no está disponible."),
 
-            RegisterError.DefaultRoleNotFound =>
-                Problem(
+                RegisterError.DefaultRoleNotFound or RegisterError.PersistenceError =>
+                    Problem(
+                        statusCode: StatusCodes.Status500InternalServerError,
+                        title: "Error interno del servidor",
+                        detail: "No fue posible completar el registro."),
+
+                _ => Problem(
                     statusCode: StatusCodes.Status500InternalServerError,
-                    title: "Error de configuración",
-                    detail: "No se pudo completar el registro."),
-
-            RegisterError.PersistenceError =>
-                Problem(
-                    statusCode: StatusCodes.Status500InternalServerError,
-                    title: "Error al registrar el usuario"),
-
-            _ => Problem(
-                statusCode: StatusCodes.Status500InternalServerError)
+                    title: "Error interno del servidor",
+                    detail: "No fue posible completar el registro.")
         };
     }
 
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<LoginResponseDto>> LoginAsync(UserLoginDto userLoginDto) 
     { 
-        if (userLoginDto is null)
-        {
-            return BadRequest();
-        }
-
         var loginResult = await _userService.LoginAsync(userLoginDto);
         if (loginResult is null)
         {
-            return Unauthorized(new { message = "Credenciales incorretas" });
+            return Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Credenciales incorretas",
+                detail: "El nombre de usuario o la contraseña son incorrectos.");
         }
 
         SetRefreshTokenInCookie(loginResult.RefreshToken, loginResult.RefreshTokenExpiresAtUtc);
