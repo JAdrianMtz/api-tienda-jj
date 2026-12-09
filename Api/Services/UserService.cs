@@ -97,13 +97,16 @@ public class UserService : IUserService
     public async Task<LoginResponseDto?> LoginAsync(UserLoginDto userLoginDto)
     {
         var user = await _unitOfWork.Users
-            .GetByUsernameAsync(userLoginDto.Username);
+            .GetByUsernameAsync(userLoginDto.Username, noTracking: false);
         if (user is null)
             return null;
 
         var verifyPassword = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, userLoginDto.Password);
         if (verifyPassword == PasswordVerificationResult.Failed)
             return null;
+
+        if (verifyPassword == PasswordVerificationResult.SuccessRehashNeeded)
+            user.PasswordHash = _passwordHasher.HashPassword(user, userLoginDto.Password);
 
         var (accessToken, expiresAtUtc) = _accessTokenService.Build(user);
         var (refreshToken, plainRefreshToken) = _refreshTokenService.Create(user.Id);
