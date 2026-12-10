@@ -12,5 +12,5 @@ public interface IUnitOfWork
     IUserRepository Users { get; }
     IRoleRepository Roles { get; }
     IRefreshTokenRepository RefreshTokens { get; }
-    Task<int> SaveAsync();
+    Task<int> SaveAsync(CancellationToken cancellationToken);
 }

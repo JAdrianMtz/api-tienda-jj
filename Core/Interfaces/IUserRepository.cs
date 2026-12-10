@@ -7,5 +7,5 @@ namespace Core.Interfaces;
 
 public interface IUserRepository : IGenericRepository<User>
 {
-    Task<User?> GetByUsernameAsync(string username, bool noTracking = true);
+    Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken, bool noTracking = true);
 }

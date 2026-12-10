@@ -58,11 +58,11 @@ public class ProductsController : BaseApiController
 
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
-    public async Task<ActionResult<ProductListDto>> CreateProduct(ProductCreateDto productCreateDto)
+    public async Task<ActionResult<ProductListDto>> CreateProduct(ProductCreateDto productCreateDto, CancellationToken cancellationToken)
     {
         var product = _mapper.Map<Product>(productCreateDto);
         _unitOfWork.Products.Add(product);
-        await _unitOfWork.SaveAsync();
+        await _unitOfWork.SaveAsync(cancellationToken);
         var productResponse = _mapper.Map<ProductListDto>(product);
 
         return CreatedAtAction(nameof(GetProductById), new { id = product.Id }, productResponse);
@@ -71,7 +71,7 @@ public class ProductsController : BaseApiController
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateProduct(int id, ProductUpdateDto productUpdateDto)
+    public async Task<IActionResult> UpdateProduct(int id, ProductUpdateDto productUpdateDto, CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products.GetByIdAsync(id, noTracking: false);
         if (product is null)
@@ -80,7 +80,7 @@ public class ProductsController : BaseApiController
         }
 
         _mapper.Map(productUpdateDto, product);
-        await _unitOfWork.SaveAsync();
+        await _unitOfWork.SaveAsync(cancellationToken);
 
         return NoContent();
     }
@@ -88,7 +88,7 @@ public class ProductsController : BaseApiController
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteProduct(int id)
+    public async Task<IActionResult> DeleteProduct(int id, CancellationToken cancellationToken)
     {
         var product = await _unitOfWork.Products.GetByIdAsync(id);
         if (product is null)
@@ -97,7 +97,7 @@ public class ProductsController : BaseApiController
         }
 
         _unitOfWork.Products.Remove(product);
-        await _unitOfWork.SaveAsync();
+        await _unitOfWork.SaveAsync(cancellationToken);
 
         return NoContent();
     }

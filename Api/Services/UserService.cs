@@ -31,10 +31,12 @@ public class UserService : IUserService
         _tokenHasher = tokenHasher;
     }
 
-    public async Task<RegisterResult> RegisterAsync(UserRegisterDto userRegisterDto)
+    public async Task<RegisterResult> RegisterAsync(UserRegisterDto userRegisterDto, CancellationToken cancellationToken)
     {
         var userExists = await _unitOfWork.Users
-            .GetByUsernameAsync(userRegisterDto.Username);
+            .GetByUsernameAsync(
+                userRegisterDto.Username,
+                cancellationToken);
 
         if (userExists is not null)
         {
@@ -44,7 +46,9 @@ public class UserService : IUserService
         }
 
         var defaultRole = (await _unitOfWork.Roles
-            .FindAsync(r => r.Name == AppRoles.DefaultRole.ToString()))
+            .FindAsync(
+                r => r.Name == AppRoles.DefaultRole.ToString(),
+                cancellationToken))
             .FirstOrDefault();
 
         if (defaultRole is null)
@@ -73,7 +77,7 @@ public class UserService : IUserService
 
         try
         {
-            var affectedRows = await _unitOfWork.SaveAsync();
+            var affectedRows = await _unitOfWork.SaveAsync(cancellationToken);
             if (affectedRows <= 0)
             {
                 return new RegisterResult(
@@ -94,10 +98,13 @@ public class UserService : IUserService
         }
     }
 
-    public async Task<LoginResponseDto?> LoginAsync(UserLoginDto userLoginDto)
+    public async Task<LoginResponseDto?> LoginAsync(UserLoginDto userLoginDto, CancellationToken cancellationToken)
     {
         var user = await _unitOfWork.Users
-            .GetByUsernameAsync(userLoginDto.Username, noTracking: false);
+            .GetByUsernameAsync(
+                userLoginDto.Username, 
+                cancellationToken, 
+                noTracking: false);
         if (user is null)
             return null;
 
@@ -119,22 +126,25 @@ public class UserService : IUserService
         };
 
         _unitOfWork.RefreshTokens.Add(refreshToken);
-        await _unitOfWork.SaveAsync();
+        await _unitOfWork.SaveAsync(cancellationToken);
         
         return loginResponse;
     }
 
-    public async Task<LoginResponseDto?> RefreshTokenAsync(string cookieToken)
+    public async Task<LoginResponseDto?> RefreshTokenAsync(string cookieToken, CancellationToken cancellationToken)
     {
         var tokenHash = _tokenHasher.ComputeHash(cookieToken);
-        var refreshTokenDb = await _unitOfWork.RefreshTokens.GetByTokenHashAsync(tokenHash, noTracking: false);
+        var refreshTokenDb = await _unitOfWork.RefreshTokens.GetByTokenHashAsync(
+            tokenHash,
+            cancellationToken,
+            noTracking: false);
         if (refreshTokenDb is null || refreshTokenDb.RevokedAtUtc is not null)
             return null;
 
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
         if (refreshTokenDb.IsExpired)
         {
-            await _unitOfWork.SaveAsync();
+            await _unitOfWork.SaveAsync(cancellationToken);
             return null;
         }
 
@@ -149,20 +159,23 @@ public class UserService : IUserService
         };
 
         _unitOfWork.RefreshTokens.Add(newRefreshToken);
-        await _unitOfWork.SaveAsync();
+        await _unitOfWork.SaveAsync(cancellationToken);
 
         return loginResponse;
     }
 
-    public async Task LogoutAsync(string refreshToken)
+    public async Task LogoutAsync(string refreshToken, CancellationToken cancellationToken)
     {
         var tokenHash = _tokenHasher.ComputeHash(refreshToken);
-        var refreshTokenDb = await _unitOfWork.RefreshTokens.GetByTokenHashAsync(tokenHash, noTracking: false);
+        var refreshTokenDb = await _unitOfWork.RefreshTokens.GetByTokenHashAsync(
+            tokenHash,
+            cancellationToken,
+            noTracking: false);
         if (refreshTokenDb is null || refreshTokenDb.RevokedAtUtc is not null)
             return;
 
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
-        await _unitOfWork.SaveAsync();
+        await _unitOfWork.SaveAsync(cancellationToken);
     }
 
 

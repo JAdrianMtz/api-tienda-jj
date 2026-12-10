@@ -11,7 +11,7 @@ public class RefreshTokenRepository : GenericRepository<RefreshToken>, IRefreshT
     { 
     }
 
-    public async Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, bool noTracking = true)
+    public async Task<RefreshToken?> GetByTokenHashAsync(string tokenHash, CancellationToken cancellationToken, bool noTracking = true)
     {
         var queryable = noTracking
             ? _context.RefreshTokens.AsNoTracking()
@@ -20,6 +20,8 @@ public class RefreshTokenRepository : GenericRepository<RefreshToken>, IRefreshT
         return await queryable
             .Include(rt => rt.User)
             .ThenInclude(u => u.Roles)
-            .FirstOrDefaultAsync(rt => rt.TokenHash == tokenHash);
+            .FirstOrDefaultAsync(
+                rt => rt.TokenHash == tokenHash,
+                cancellationToken);
     }
 }

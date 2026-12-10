@@ -16,6 +16,7 @@ public class UserServiceTests
     public async Task RegisterAsync_WhenUsernameAlreadyExists_ReturnsUsernameAlreadyExists()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var user = new User {
             Name = "name",
             LastName = "lastname",
@@ -40,6 +41,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
 
@@ -60,33 +62,39 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RegisterAsync(userRegisterDto);
+        var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(RegisterError.UsernameAlreadyExists, result.Error);
-        userRepositoryMock.Verify(
-            repository => repository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(repository => repository.GetByUsernameAsync(
                 userRegisterDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        roleRepositoryMock.Verify(
-            roleRepository => roleRepository.FindAsync(
+        roleRepositoryMock
+            .Verify(roleRepository => roleRepository.FindAsync(
                 It.IsAny<Expression<Func<Role, bool>>>(),
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Never);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.HashPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()),
             Times.Never);
-        unitOfWorkMock.Verify(uow => uow.SaveAsync(), Times.Never);
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
+            Times.Never);
     }
 
     [Fact]
     public async Task RegisterAsync_WhenDefaultRoleDoesNotExist_ReturnsDefaultRoleNotFound()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var userRegisterDto = new UserRegisterDto
         {
             Name = "name",
@@ -106,6 +114,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((User?)null);
 
@@ -114,7 +123,8 @@ public class UserServiceTests
             .Returns(roleRepositoryMock.Object);
         roleRepositoryMock
             .Setup(roleRepository => roleRepository.FindAsync(
-                It.IsAny<Expression<Func<Role, bool>>>(), 
+                It.IsAny<Expression<Func<Role, bool>>>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(new List<Role>());
 
@@ -131,33 +141,39 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RegisterAsync(userRegisterDto);
+        var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(RegisterError.DefaultRoleNotFound, result.Error);
-        userRepositoryMock.Verify(
-            repository => repository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(repository => repository.GetByUsernameAsync(
                 userRegisterDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        roleRepositoryMock.Verify(
-            roleRepository => roleRepository.FindAsync(
-                r => r.Name == AppRoles.DefaultRole.ToString(), 
+        roleRepositoryMock
+            .Verify(roleRepository => roleRepository.FindAsync(
+                r => r.Name == AppRoles.DefaultRole.ToString(),
+                cancellationToken,
                 It.IsAny<bool>()), 
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.HashPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()),
             Times.Never);
-        unitOfWorkMock.Verify(uow => uow.SaveAsync(), Times.Never);
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
+            Times.Never);
     }
 
     [Fact]
     public async Task RegisterAsync_WhenRegistrationIsComplete_ReturnsSucceeded()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var user = new User
         {
             Name = "name",
@@ -192,6 +208,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((User?)null);
         userRepositoryMock
@@ -199,7 +216,8 @@ public class UserServiceTests
                 It.IsAny<User>()))
             .Callback<User>(user => capturedUser = user);
         unitOfWorkMock
-            .Setup(uow => uow.SaveAsync())
+            .Setup(uow => uow.SaveAsync(
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(affectedRows);
 
         unitOfWorkMock
@@ -207,7 +225,8 @@ public class UserServiceTests
             .Returns(roleRepositoryMock.Object);
         roleRepositoryMock
             .Setup(roleRepository => roleRepository.FindAsync(
-                It.IsAny<Expression<Func<Role, bool>>>(), 
+                It.IsAny<Expression<Func<Role, bool>>>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(new List<Role> { defaultRole });
 
@@ -230,28 +249,30 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RegisterAsync(userRegisterDto);
+        var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
         Assert.True(result.Succeeded);
         Assert.Equal(RegisterError.None, result.Error);
-        userRepositoryMock.Verify(
-            userRepository => userRepository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userRegisterDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        roleRepositoryMock.Verify(
-            roleRepository => roleRepository.FindAsync(
+        roleRepositoryMock
+            .Verify(roleRepository => roleRepository.FindAsync(
                 r => r.Name == AppRoles.DefaultRole.ToString(),
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.HashPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 userRegisterDto.Password),
             Times.Once);
-        userRepositoryMock.Verify(
-            repository => repository.Add(It.IsAny<User>()),
+        userRepositoryMock
+            .Verify(repository => repository.Add(It.IsAny<User>()),
             Times.Once);
         Assert.NotNull(capturedUser);
         Assert.Equal(user.Name, capturedUser.Name);
@@ -260,13 +281,17 @@ public class UserServiceTests
         Assert.Equal(user.Email, capturedUser.Email);
         Assert.Equal(hashedPassword, capturedUser.PasswordHash);
         Assert.Contains(capturedUser.UserRoles, userRole => userRole.RoleId == defaultRole.Id);
-        unitOfWorkMock.Verify(uow => uow.SaveAsync(), Times.Once);
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
+            Times.Once);
     }
 
     [Fact]
     public async Task RegisterAsync_WhenSaveReturnsZero_ReturnsPersistenceError()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var user = new User
         {
             Name = "name",
@@ -302,6 +327,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((User?)null);
         userRepositoryMock
@@ -309,7 +335,8 @@ public class UserServiceTests
                 It.IsAny<User>()))
             .Callback<User>(user => capturedUser = user);
         unitOfWorkMock
-            .Setup(uow => uow.SaveAsync())
+            .Setup(uow => uow.SaveAsync(
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(affectedRows);
 
         unitOfWorkMock
@@ -318,6 +345,7 @@ public class UserServiceTests
         roleRepositoryMock
             .Setup(roleRepository => roleRepository.FindAsync(
                 It.IsAny<Expression<Func<Role, bool>>>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(new List<Role> { defaultRole });
 
@@ -339,17 +367,20 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RegisterAsync(userRegisterDto);
+        var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
         Assert.False(result.Succeeded);
         Assert.Equal(RegisterError.PersistenceError, result.Error);
-        userRepositoryMock.Verify(
-            repository => repository.Add(
+        userRepositoryMock
+            .Verify(repository => repository.Add(
                 It.IsAny<User>()),
             Times.Once);
         Assert.NotNull(capturedUser);
-        unitOfWorkMock.Verify(uow => uow.SaveAsync(), Times.Once);
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
+            Times.Once);
     }
 
     /*----------------------------------------------------------*/
@@ -358,6 +389,7 @@ public class UserServiceTests
     public async Task LoginAsync_WhenUserDoesNotExist_ReturnsNull()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var userLoginDto = new UserLoginDto 
         {
             Username = "username",
@@ -374,6 +406,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((User?)null);
 
@@ -394,35 +427,37 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.LoginAsync(userLoginDto);
+        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         Assert.Null(result);
-        userRepositoryMock.Verify(
-            userRepository => userRepository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.VerifyHashedPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()),
             Times.Never);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Never);
     }
 
@@ -430,6 +465,7 @@ public class UserServiceTests
     public async Task LoginAsync_WhenPasswordIsIncorrect_ReturnsNull()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var userLoginDto = new UserLoginDto
         {
             Username = "username",
@@ -455,6 +491,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
 
@@ -482,35 +519,37 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.LoginAsync(userLoginDto);
+        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         Assert.Null(result);
-        userRepositoryMock.Verify(
-            userRepository => userRepository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.VerifyHashedPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
                 user.PasswordHash,
                 userLoginDto.Password),
             Times.Once);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Never);
     }
 
@@ -518,6 +557,7 @@ public class UserServiceTests
     public async Task LoginAsync_WhenResultIsSuccessRehashNeeded_UpdatesPasswordHashAndReturnsLoginResponseDto()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var userLoginDto = new UserLoginDto
         {
             Username = "username",
@@ -565,6 +605,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
 
@@ -609,7 +650,7 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.LoginAsync(userLoginDto);
+        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         Assert.NotNull(result);
@@ -617,33 +658,34 @@ public class UserServiceTests
         Assert.Equal(loginResponseDto.ExpiresAtUtc, result.ExpiresAtUtc);
         Assert.Equal(loginResponseDto.RefreshToken, result.RefreshToken);
         Assert.Equal(loginResponseDto.RefreshTokenExpiresAtUtc, result.RefreshTokenExpiresAtUtc);
-        userRepositoryMock.Verify(
-            userRepository => userRepository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.VerifyHashedPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
                 oldPasswordHash,
                 userLoginDto.Password),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.HashPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.HashPassword(
                 user,
                 userLoginDto.Password),
             Times.Once);
         Assert.Equal(newPasswordHash, user.PasswordHash);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 user),
             Times.Once);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 user.Id),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
         Assert.Equal(refreshToken.UserId, capturedRefreshToken!.UserId);
@@ -651,8 +693,9 @@ public class UserServiceTests
         Assert.Equal(refreshToken.CreatedAtUtc, capturedRefreshToken.CreatedAtUtc);
         Assert.Equal(refreshToken.ExpiresAtUtc, capturedRefreshToken.ExpiresAtUtc);
         Assert.Same(refreshToken, capturedRefreshToken);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Once);
     }
 
@@ -660,6 +703,7 @@ public class UserServiceTests
     public async Task LoginAsync_WhenResultIsSuccess_ReturnsLoginResponseDto()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var userLoginDto = new UserLoginDto
         {
             Username = "username",
@@ -706,6 +750,7 @@ public class UserServiceTests
         userRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
 
@@ -745,7 +790,7 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.LoginAsync(userLoginDto);
+        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         Assert.NotNull(result);
@@ -753,33 +798,34 @@ public class UserServiceTests
         Assert.Equal(loginResponseDto.ExpiresAtUtc, result.ExpiresAtUtc);
         Assert.Equal(loginResponseDto.RefreshToken, result.RefreshToken);
         Assert.Equal(loginResponseDto.RefreshTokenExpiresAtUtc, result.RefreshTokenExpiresAtUtc);
-        userRepositoryMock.Verify(
-            userRepository => userRepository.GetByUsernameAsync(
+        userRepositoryMock
+            .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
+                cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.VerifyHashedPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
                 passwordHash,
                 userLoginDto.Password),
             Times.Once);
-        passwordHasherMock.Verify(
-            passwordHasher => passwordHasher.HashPassword(
+        passwordHasherMock
+            .Verify(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()),
             Times.Never);
         Assert.Equal(passwordHash, user.PasswordHash);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 user),
             Times.Once);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 user.Id),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
         Assert.Equal(refreshToken.UserId, capturedRefreshToken!.UserId);
@@ -787,8 +833,9 @@ public class UserServiceTests
         Assert.Equal(refreshToken.CreatedAtUtc, capturedRefreshToken.CreatedAtUtc);
         Assert.Equal(refreshToken.ExpiresAtUtc, capturedRefreshToken.ExpiresAtUtc);
         Assert.Same(refreshToken, capturedRefreshToken);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Once);
     }
 
@@ -798,6 +845,7 @@ public class UserServiceTests
     public async Task RefreshTokenAsync_WhenTokenDoesNotExist_ReturnsNull()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
 
@@ -810,6 +858,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((RefreshToken?)null);
 
@@ -831,33 +880,35 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RefreshTokenAsync(cookieToken);
+        var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
         Assert.Null(result);
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 tokenHash,
+                cancellationToken,
                 false),
             Times.Once);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Never);
     }
 
@@ -865,6 +916,7 @@ public class UserServiceTests
     public async Task RefreshTokenAsync_WhenTokenIsRevoked_ReturnsNull()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
         var nowUtc = DateTime.UtcNow;
@@ -886,6 +938,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(refreshToken);
 
@@ -907,34 +960,36 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RefreshTokenAsync(cookieToken);
+        var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
         Assert.Null(result);
         Assert.Equal(nowUtc, refreshToken.RevokedAtUtc);
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 tokenHash,
+                cancellationToken,
                 false),
             Times.Once);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Never);
     }
 
@@ -942,6 +997,7 @@ public class UserServiceTests
     public async Task RefreshTokenAsync_WhenTokenIsExpired_ReturnsNull()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
         var yesterdayUtc = DateTime.UtcNow.AddDays(-1);
@@ -962,6 +1018,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(refreshToken);
 
@@ -983,35 +1040,37 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RefreshTokenAsync(cookieToken);
+        var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
         Assert.Null(result);
         Assert.NotNull(refreshToken.RevokedAtUtc);
         Assert.True(refreshToken.RevokedAtUtc >= yesterdayUtc);
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 tokenHash,
+                cancellationToken,
                 false),
             Times.Once);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Once);
     }
 
@@ -1019,6 +1078,7 @@ public class UserServiceTests
     public async Task RefreshTokenAsync_WhenRefreshIsSuccessful_ReturnsLoginResponseDto()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var user = new User
         {
             Id = 1,
@@ -1072,6 +1132,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(refreshTokenDb);
         refreshTokenRepositoryMock
@@ -1105,7 +1166,7 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        var result = await userService.RefreshTokenAsync(cookieToken);
+        var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
         Assert.NotNull(result);
@@ -1115,25 +1176,26 @@ public class UserServiceTests
         Assert.Equal(loginResponseDto.ExpiresAtUtc, result.ExpiresAtUtc);
         Assert.Equal(loginResponseDto.RefreshToken, result.RefreshToken);
         Assert.Equal(loginResponseDto.RefreshTokenExpiresAtUtc, result.RefreshTokenExpiresAtUtc);
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 prevTokenHash,
+                cancellationToken,
                 false),
             Times.Once);
-        accessTokenServiceMock.Verify(
-            accessTokenService => accessTokenService.Build(
+        accessTokenServiceMock
+            .Verify(accessTokenService => accessTokenService.Build(
                 user),
             Times.Once);
-        refreshTokenServiceMock.Verify(
-            refreshTokenService => refreshTokenService.Create(
+        refreshTokenServiceMock
+            .Verify(refreshTokenService => refreshTokenService.Create(
                 user.Id),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.Add(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
         Assert.Equal(newRefreshToken.UserId, capturedRefreshToken!.UserId);
@@ -1141,8 +1203,9 @@ public class UserServiceTests
         Assert.Equal(newRefreshToken.CreatedAtUtc, capturedRefreshToken.CreatedAtUtc);
         Assert.Equal(newRefreshToken.ExpiresAtUtc, capturedRefreshToken.ExpiresAtUtc);
         Assert.Same(newRefreshToken, capturedRefreshToken);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Once);
     }
 
@@ -1152,6 +1215,7 @@ public class UserServiceTests
     public async Task LogoutAsync_WhenTokenDoesNotExist_DoesNotSaveChanges()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
 
@@ -1164,6 +1228,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((RefreshToken?)null);
 
@@ -1185,20 +1250,22 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        await userService.LogoutAsync(cookieToken);
+        await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 tokenHash,
+                cancellationToken,
                 false),
             Times.Once);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Never);
     }
 
@@ -1206,6 +1273,7 @@ public class UserServiceTests
     public async Task LogoutAsync_WhenTokenIsRevoked_DoesNotSaveChanges()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
         var yesterdayUtc = DateTime.UtcNow.AddDays(-1);
@@ -1229,6 +1297,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(refreshTokenDb);
 
@@ -1250,21 +1319,23 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        await userService.LogoutAsync(cookieToken);
+        await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 tokenHash,
+                cancellationToken,
                 false),
             Times.Once);
         Assert.Equal(refreshTokenDb.RevokedAtUtc, expiration);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Never);
     }
 
@@ -1272,6 +1343,7 @@ public class UserServiceTests
     public async Task LogoutAsync_WhenTokenIsNotRevoked_RevokesTokenAndSavesChanges()
     {
         // Arrange
+        var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
         var nowUtc = DateTime.UtcNow;
@@ -1295,6 +1367,7 @@ public class UserServiceTests
         refreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 It.IsAny<string>(),
+                It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(refreshTokenDb);
 
@@ -1316,22 +1389,24 @@ public class UserServiceTests
             refreshTokenHasherMock.Object);
 
         // Act
-        await userService.LogoutAsync(cookieToken);
+        await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        refreshTokenHasherMock.Verify(
-            refreshTokenHasher => refreshTokenHasher.ComputeHash(
+        refreshTokenHasherMock
+            .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
             Times.Once);
-        refreshTokenRepositoryMock.Verify(
-            refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
+        refreshTokenRepositoryMock
+            .Verify(refreshTokenRepository => refreshTokenRepository.GetByTokenHashAsync(
                 tokenHash,
+                cancellationToken,
                 false),
             Times.Once);
         Assert.NotNull(refreshTokenDb.RevokedAtUtc);
         Assert.True(refreshTokenDb.RevokedAtUtc >= nowUtc);
-        unitOfWorkMock.Verify(
-            uow => uow.SaveAsync(),
+        unitOfWorkMock
+            .Verify(uow => uow.SaveAsync(
+                cancellationToken),
             Times.Once);
     }
 }

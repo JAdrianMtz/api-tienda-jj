@@ -14,7 +14,7 @@ public class UserRepository : GenericRepository<User>, IUserRepository
     {
     }
 
-    public async Task<User?> GetByUsernameAsync(string username, bool noTracking = true)
+    public async Task<User?> GetByUsernameAsync(string username, CancellationToken cancellationToken, bool noTracking = true)
     {
         var queryable = noTracking
             ? _context.Users.AsNoTracking()
@@ -22,6 +22,8 @@ public class UserRepository : GenericRepository<User>, IUserRepository
 
         return await queryable
             .Include(u => u.Roles)
-            .FirstOrDefaultAsync(u => u.Username == username);
+            .FirstOrDefaultAsync(
+                u => u.Username == username,
+                cancellationToken);
     }
 }

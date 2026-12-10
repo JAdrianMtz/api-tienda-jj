@@ -21,9 +21,9 @@ public class UsersController : BaseApiController
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult> RegisterAsync(UserRegisterDto userRegisterDto)
+    public async Task<ActionResult> RegisterAsync(UserRegisterDto userRegisterDto, CancellationToken cancellationToken)
     {
-        var result = await _userService.RegisterAsync(userRegisterDto);
+        var result = await _userService.RegisterAsync(userRegisterDto, cancellationToken);
         if (result.Succeeded)
         {
             return StatusCode(
@@ -55,9 +55,9 @@ public class UsersController : BaseApiController
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<LoginResponseDto>> LoginAsync(UserLoginDto userLoginDto) 
+    public async Task<ActionResult<LoginResponseDto>> LoginAsync(UserLoginDto userLoginDto, CancellationToken cancellationToken) 
     { 
-        var loginResult = await _userService.LoginAsync(userLoginDto);
+        var loginResult = await _userService.LoginAsync(userLoginDto, cancellationToken);
         if (loginResult is null)
         {
             return Problem(
@@ -73,14 +73,14 @@ public class UsersController : BaseApiController
     [HttpPost("refresh-token")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<LoginResponseDto>> RefreshTokenAsync()
+    public async Task<ActionResult<LoginResponseDto>> RefreshTokenAsync(CancellationToken cancellationToken)
     {
         if(!Request.Cookies.TryGetValue("refreshToken", out var cookieToken))
         {
             return Unauthorized();
         }
 
-        var refreshTokenResponse = await _userService.RefreshTokenAsync(cookieToken);
+        var refreshTokenResponse = await _userService.RefreshTokenAsync(cookieToken, cancellationToken);
         if (refreshTokenResponse is null)
         {
             return Unauthorized();
@@ -92,11 +92,11 @@ public class UsersController : BaseApiController
 
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<ActionResult> LogoutAsync()
+    public async Task<ActionResult> LogoutAsync(CancellationToken cancellationToken)
     {
         if (Request.Cookies.TryGetValue("refreshToken", out var cookieToken))
         {
-            await _userService.LogoutAsync(cookieToken);
+            await _userService.LogoutAsync(cookieToken, cancellationToken);
         }
 
         Response.Cookies.Delete("refreshToken", new CookieOptions

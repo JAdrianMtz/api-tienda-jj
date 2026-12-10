@@ -55,7 +55,7 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
         return await queryable.FirstOrDefaultAsync(t => t.Id == id);
     }
 
-    public virtual async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate, bool noTracking = true)
+    public virtual async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken, bool noTracking = true)
     {
         var queryable = noTracking
             ? _context.Set<T>().AsNoTracking()
@@ -63,7 +63,7 @@ public class GenericRepository<T> : IGenericRepository<T> where T : BaseEntity
 
         return await queryable
             .Where(predicate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
     public virtual void Add(T entity)
