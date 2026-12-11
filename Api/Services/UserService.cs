@@ -3,8 +3,8 @@ using Core.Authorization;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Results;
+using Infrastructure.Extensions;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Api.Services;
@@ -90,7 +90,7 @@ public class UserService : IUserService
                 RegisterError.None);
         }
         catch (DbUpdateException ex)
-            when (IsUniqueConstraintViolation(ex))
+            when (ex.IsUniqueConstraintViolation())
         {
             return new RegisterResult(
                 false,
@@ -176,13 +176,5 @@ public class UserService : IUserService
 
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
         await _unitOfWork.SaveAsync(cancellationToken);
-    }
-
-
-    private static bool IsUniqueConstraintViolation(
-        DbUpdateException exception)
-    {
-        return exception.GetBaseException() is SqlException sqlException
-            && sqlException.Number is 2601 or 2627;
     }
 }
