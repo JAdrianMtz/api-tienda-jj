@@ -1,6 +1,7 @@
 ﻿using Api.Dtos;
 using Api.Services;
 using Core.Results;
+using Core.Results.UserResults;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,23 +24,23 @@ public class UsersController : BaseApiController
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult> RegisterAsync(UserRegisterDto userRegisterDto, CancellationToken cancellationToken)
     {
-        var result = await _userService.RegisterAsync(userRegisterDto, cancellationToken);
-        if (result.Succeeded)
+        var registerResult = await _userService.RegisterAsync(userRegisterDto, cancellationToken);
+        if (registerResult.Result == RegisterUserResult.Success)
         {
             return StatusCode(
                 StatusCodes.Status201Created,
                 new { message = "Usuario registrado correctamente" });
         }
 
-        return result.Error switch
+        return registerResult.Result switch
         {
-                RegisterError.UsernameAlreadyExists =>
+                RegisterUserResult.UsernameAlreadyExists =>
                     Problem(
                         statusCode: StatusCodes.Status409Conflict,
                         title: "Conflicto al registrar usuario",
                         detail: "El nombre de usuario no está disponible."),
 
-                RegisterError.DefaultRoleNotFound or RegisterError.PersistenceError =>
+                RegisterUserResult.DefaultRoleNotFound or RegisterUserResult.PersistenceError =>
                     Problem(
                         statusCode: StatusCodes.Status500InternalServerError,
                         title: "Error interno del servidor",
@@ -58,16 +59,25 @@ public class UsersController : BaseApiController
     public async Task<ActionResult<LoginResponseDto>> LoginAsync(UserLoginDto userLoginDto, CancellationToken cancellationToken) 
     { 
         var loginResult = await _userService.LoginAsync(userLoginDto, cancellationToken);
-        if (loginResult is null)
+        if (loginResult.Result == LoginUserResult.InvalidCredentials)
         {
             return Problem(
                 statusCode: StatusCodes.Status401Unauthorized,
-                title: "Credenciales incorretas",
+                title: "Credenciales incorrectas",
                 detail: "El nombre de usuario o la contraseña son incorrectos.");
         }
 
-        SetRefreshTokenInCookie(loginResult.RefreshToken, loginResult.RefreshTokenExpiresAtUtc);
-        return loginResult;
+        var loginResponse = loginResult.Value;
+        if (loginResponse is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Error interno del servidor",
+                detail: "No fue posible completar el inicio de sesión.");
+        }
+
+        SetRefreshTokenInCookie(loginResponse.RefreshToken, loginResponse.RefreshTokenExpiresAtUtc);
+        return loginResponse;
     }
 
     [HttpPost("refresh-token")]
@@ -77,17 +87,31 @@ public class UsersController : BaseApiController
     {
         if(!Request.Cookies.TryGetValue("refreshToken", out var cookieToken))
         {
-            return Unauthorized();
+            return Problem(
+                statusCode: StatusCodes.Status401Unauthorized,
+                title: "Refresh token requerido",
+                detail: "No se encontró el refresh token en las cookies de la solicitud.");
         }
 
-        var refreshTokenResponse = await _userService.RefreshTokenAsync(cookieToken, cancellationToken);
-        if (refreshTokenResponse is null)
+        var refreshTokenResult = await _userService.RefreshTokenAsync(cookieToken, cancellationToken);
+        if (refreshTokenResult.Result is 
+            RefreshTokenUserResult.InvalidToken 
+            or RefreshTokenUserResult.ExpiredToken)
         {
             return Unauthorized();
         }
 
-        SetRefreshTokenInCookie(refreshTokenResponse.RefreshToken, refreshTokenResponse.RefreshTokenExpiresAtUtc);
-        return refreshTokenResponse;
+        var loginResponse = refreshTokenResult.Value;
+        if (loginResponse is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Error interno del servidor",
+                detail: "No fue posible rotar el token de inicio de sesión.");
+        }
+
+        SetRefreshTokenInCookie(loginResponse.RefreshToken, loginResponse.RefreshTokenExpiresAtUtc);
+        return loginResponse;
     }
 
     [HttpPost("logout")]
