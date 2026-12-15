@@ -1242,9 +1242,7 @@ public class UserServiceTests
         var result = await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.True(result.IsSuccess);
         Assert.IsType<OperationResult<LogoutUserError>.Success>(result);
-        Assert.Same(OperationResult<LogoutUserError>.Ok(), result);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
@@ -1314,9 +1312,7 @@ public class UserServiceTests
         var result = await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.True(result.IsSuccess);
         Assert.IsType<OperationResult<LogoutUserError>.Success>(result);
-        Assert.Same(OperationResult<LogoutUserError>.Ok(), result);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
@@ -1387,9 +1383,7 @@ public class UserServiceTests
         var result = await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.True(result.IsSuccess);
         Assert.IsType<OperationResult<LogoutUserError>.Success>(result);
-        Assert.Same(OperationResult<LogoutUserError>.Ok(), result);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),

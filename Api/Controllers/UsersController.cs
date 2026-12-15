@@ -58,7 +58,7 @@ public class UsersController : BaseApiController
     { 
         var loginResult = await _userService.LoginAsync(userLoginDto, cancellationToken);
         
-        return loginResult.Match<ActionResult>(
+        return loginResult.Match<ActionResult<LoginResponseDto>>(
             onSuccess: loginResponse => {
                 SetRefreshTokenInCookie(loginResponse.RefreshToken, loginResponse.RefreshTokenExpiresAtUtc);
                 return Ok(loginResponse);
@@ -86,7 +86,7 @@ public class UsersController : BaseApiController
 
         var refreshTokenResult = await _userService.RefreshTokenAsync(cookieToken, cancellationToken);
         
-        return refreshTokenResult.Match<ActionResult>(
+        return refreshTokenResult.Match<ActionResult<LoginResponseDto>>(
             onSuccess: loginResponse => {
                 SetRefreshTokenInCookie(loginResponse.RefreshToken, loginResponse.RefreshTokenExpiresAtUtc);
                 return Ok(loginResponse);
