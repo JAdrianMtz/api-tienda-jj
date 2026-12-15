@@ -1,22 +1,22 @@
 ﻿using Api.Dtos;
 using Core.Entities;
 using Core.Results;
-using Core.Results.UserResults;
+using Core.Results.UserErrors;
 
 namespace Api.Services;
 
 public interface IUserService
 {
-    Task<ServiceOperationResult<RegisterUserResult, User>> RegisterAsync(
+    Task<OperationResult<RegisterUserError, User>> RegisterAsync(
         UserRegisterDto userRegisterDto,
         CancellationToken cancellationToken);
-    Task<ServiceOperationResult<LoginUserResult, LoginResponseDto>> LoginAsync(
+    Task<OperationResult<LoginUserError, LoginResponseDto>> LoginAsync(
         UserLoginDto userLoginDto,
         CancellationToken cancellationToken);
-    Task<ServiceOperationResult<RefreshTokenUserResult, LoginResponseDto>> RefreshTokenAsync(
+    Task<OperationResult<RefreshTokenUserError, LoginResponseDto>> RefreshTokenAsync(
         string cookieToken,
         CancellationToken cancellationToken);
-    Task<ServiceOperationResult<LogoutUserResult, object>> LogoutAsync(
+    Task<OperationResult<LogoutUserError>> LogoutAsync(
         string cookieToken,
         CancellationToken cancellationToken);
 }

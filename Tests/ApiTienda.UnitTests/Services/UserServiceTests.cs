@@ -3,7 +3,8 @@ using Api.Services;
 using Core.Authorization;
 using Core.Entities;
 using Core.Interfaces;
-using Core.Results.UserResults;
+using Core.Results;
+using Core.Results.UserErrors;
 using Microsoft.AspNetCore.Identity;
 using Moq;
 using System.Linq.Expressions;
@@ -65,8 +66,8 @@ public class UserServiceTests
         var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
-        Assert.Equal(RegisterUserResult.UsernameAlreadyExists, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<RegisterUserError, User>.Failure>(result);
+        Assert.Equal(RegisterUserError.UsernameAlreadyExists, failure.Error);
         userRepositoryMock
             .Verify(repository => repository.GetByUsernameAsync(
                 userRegisterDto.Username,
@@ -144,8 +145,8 @@ public class UserServiceTests
         var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
-        Assert.Equal(RegisterUserResult.DefaultRoleNotFound, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<RegisterUserError, User>.Failure>(result);
+        Assert.Equal(RegisterUserError.DefaultRoleNotFound, failure.Error);
         userRepositoryMock
             .Verify(repository => repository.GetByUsernameAsync(
                 userRegisterDto.Username,
@@ -252,14 +253,14 @@ public class UserServiceTests
         var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
-        Assert.Equal(RegisterUserResult.Success, result.Result);
-        Assert.NotNull(result.Value);
-        Assert.Equal(user.Name, result.Value.Name);
-        Assert.Equal(user.LastName, result.Value.LastName);
-        Assert.Equal(user.Username, result.Value.Username);
-        Assert.Equal(user.Email, result.Value.Email);
-        Assert.Equal(hashedPassword, result.Value.PasswordHash);
-        Assert.Contains(result.Value.UserRoles, userRole => userRole.RoleId == defaultRole.Id);
+        var success = Assert.IsType<OperationResult<RegisterUserError, User>.Success>(result);
+        Assert.NotNull(success.Value);
+        Assert.Equal(user.Name, success.Value.Name);
+        Assert.Equal(user.LastName, success.Value.LastName);
+        Assert.Equal(user.Username, success.Value.Username);
+        Assert.Equal(user.Email, success.Value.Email);
+        Assert.Equal(hashedPassword, success.Value.PasswordHash);
+        Assert.Contains(success.Value.UserRoles, userRole => userRole.RoleId == defaultRole.Id);
         userRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userRegisterDto.Username,
@@ -281,7 +282,7 @@ public class UserServiceTests
             .Verify(repository => repository.Add(It.IsAny<User>()),
             Times.Once);
         Assert.NotNull(capturedUser);
-        Assert.Same(capturedUser, result.Value);
+        Assert.Same(capturedUser, success.Value);
         unitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
@@ -371,8 +372,8 @@ public class UserServiceTests
         var result = await userService.RegisterAsync(userRegisterDto, cancellationToken);
 
         // Assert
-        Assert.Equal(RegisterUserResult.PersistenceError, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<RegisterUserError, User>.Failure>(result);
+        Assert.Equal(RegisterUserError.PersistenceError, failure.Error);
         userRepositoryMock
             .Verify(repository => repository.Add(
                 It.IsAny<User>()),
@@ -431,8 +432,8 @@ public class UserServiceTests
         var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
-        Assert.Equal(LoginUserResult.InvalidCredentials, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
+        Assert.Equal(LoginUserError.InvalidCredentials, failure.Error);
         userRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
@@ -524,8 +525,8 @@ public class UserServiceTests
         var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
-        Assert.Equal(LoginUserResult.InvalidCredentials, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
+        Assert.Equal(LoginUserError.InvalidCredentials, failure.Error);
         userRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
@@ -656,9 +657,9 @@ public class UserServiceTests
         var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
-        Assert.Equal(LoginUserResult.Success, result.Result);
-        Assert.NotNull(result.Value);
-        Assert.Equivalent(loginResponseDto, result.Value);
+        var success = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Success>(result);
+        Assert.NotNull(success.Value);
+        Assert.Equivalent(loginResponseDto, success.Value);
         userRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
@@ -790,9 +791,9 @@ public class UserServiceTests
         var result = await userService.LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
-        Assert.Equal(LoginUserResult.Success, result.Result);
-        Assert.NotNull(result.Value);
-        Assert.Equivalent(loginResponseDto, result.Value);
+        var success = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Success>(result);
+        Assert.NotNull(success.Value);
+        Assert.Equivalent(loginResponseDto, success.Value);
         userRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
@@ -874,8 +875,8 @@ public class UserServiceTests
         var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(RefreshTokenUserResult.InvalidToken, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<RefreshTokenUserError, LoginResponseDto>.Failure>(result);
+        Assert.Equal(RefreshTokenUserError.InvalidToken, failure.Error);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
@@ -955,8 +956,8 @@ public class UserServiceTests
         var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(RefreshTokenUserResult.InvalidToken, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<RefreshTokenUserError, LoginResponseDto>.Failure>(result);
+        Assert.Equal(RefreshTokenUserError.InvalidToken, failure.Error);
         Assert.Equal(nowUtc, refreshToken.RevokedAtUtc);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
@@ -1036,8 +1037,8 @@ public class UserServiceTests
         var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(RefreshTokenUserResult.ExpiredToken, result.Result);
-        Assert.Null(result.Value);
+        var failure = Assert.IsType<OperationResult<RefreshTokenUserError, LoginResponseDto>.Failure>(result);
+        Assert.Equal(RefreshTokenUserError.ExpiredToken, failure.Error);
         Assert.NotNull(refreshToken.RevokedAtUtc);
         Assert.True(refreshToken.RevokedAtUtc >= yesterdayUtc);
         refreshTokenHasherMock
@@ -1163,11 +1164,11 @@ public class UserServiceTests
         var result = await userService.RefreshTokenAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(RefreshTokenUserResult.Success, result.Result);
-        Assert.NotNull(result.Value);
+        var success = Assert.IsType<OperationResult<RefreshTokenUserError, LoginResponseDto>.Success>(result);
+        Assert.NotNull(success.Value);
         Assert.NotNull(refreshTokenDb.RevokedAtUtc);
         Assert.True(refreshTokenDb.RevokedAtUtc >= nowUtc);
-        Assert.Equivalent(loginResponseDto, result.Value);
+        Assert.Equivalent(loginResponseDto, success.Value);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
@@ -1241,8 +1242,9 @@ public class UserServiceTests
         var result = await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(LogoutUserResult.Success, result.Result);
-        Assert.Null(result.Value);
+        Assert.True(result.IsSuccess);
+        Assert.IsType<OperationResult<LogoutUserError>.Success>(result);
+        Assert.Same(OperationResult<LogoutUserError>.Ok(), result);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
@@ -1312,8 +1314,9 @@ public class UserServiceTests
         var result = await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(LogoutUserResult.Success, result.Result);
-        Assert.Null(result.Value);
+        Assert.True(result.IsSuccess);
+        Assert.IsType<OperationResult<LogoutUserError>.Success>(result);
+        Assert.Same(OperationResult<LogoutUserError>.Ok(), result);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),
@@ -1384,8 +1387,9 @@ public class UserServiceTests
         var result = await userService.LogoutAsync(cookieToken, cancellationToken);
 
         // Assert
-        Assert.Equal(LogoutUserResult.Success, result.Result);
-        Assert.Null(result.Value);
+        Assert.True(result.IsSuccess);
+        Assert.IsType<OperationResult<LogoutUserError>.Success>(result);
+        Assert.Same(OperationResult<LogoutUserError>.Ok(), result);
         refreshTokenHasherMock
             .Verify(refreshTokenHasher => refreshTokenHasher.ComputeHash(
                 cookieToken),

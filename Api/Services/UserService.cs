@@ -3,7 +3,7 @@ using Core.Authorization;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Results;
-using Core.Results.UserResults;
+using Core.Results.UserErrors;
 using Infrastructure.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +32,7 @@ public class UserService : IUserService
         _tokenHasher = tokenHasher;
     }
 
-    public async Task<ServiceOperationResult<RegisterUserResult, User>> RegisterAsync(
+    public async Task<OperationResult<RegisterUserError, User>> RegisterAsync(
         UserRegisterDto userRegisterDto,
         CancellationToken cancellationToken)
     {
@@ -42,11 +42,7 @@ public class UserService : IUserService
                 cancellationToken);
 
         if (userExists is not null)
-        {
-            return new (
-                RegisterUserResult.UsernameAlreadyExists,
-                null);
-        }
+            return RegisterUserError.UsernameAlreadyExists;
 
         var defaultRole = (await _unitOfWork.Roles
             .FindAsync(
@@ -55,11 +51,7 @@ public class UserService : IUserService
             .FirstOrDefault();
 
         if (defaultRole is null)
-        {
-            return new (
-                RegisterUserResult.DefaultRoleNotFound,
-                null);
-        }
+            return RegisterUserError.DefaultRoleNotFound;
 
         var user = new User 
         {
@@ -82,26 +74,18 @@ public class UserService : IUserService
         {
             var affectedRows = await _unitOfWork.SaveAsync(cancellationToken);
             if (affectedRows <= 0)
-            {
-                return new (
-                    RegisterUserResult.PersistenceError,
-                    null);
-            }
+                return RegisterUserError.PersistenceError;
 
-            return new (
-                RegisterUserResult.Success,
-                user);
+            return user;
         }
         catch (DbUpdateException ex)
             when (ex.IsUniqueConstraintViolation())
         {
-            return new (
-                RegisterUserResult.UsernameAlreadyExists,
-                null);
+            return RegisterUserError.UsernameAlreadyExists;
         }
     }
 
-    public async Task<ServiceOperationResult<LoginUserResult, LoginResponseDto>> LoginAsync(
+    public async Task<OperationResult<LoginUserError, LoginResponseDto>> LoginAsync(
         UserLoginDto userLoginDto,
         CancellationToken cancellationToken)
     {
@@ -111,15 +95,11 @@ public class UserService : IUserService
                 cancellationToken, 
                 noTracking: false);
         if (user is null)
-            return new (
-                LoginUserResult.InvalidCredentials,
-                null);
+            return LoginUserError.InvalidCredentials;
 
         var verifyPassword = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, userLoginDto.Password);
         if (verifyPassword == PasswordVerificationResult.Failed)
-            return new(
-                LoginUserResult.InvalidCredentials,
-                null);
+            return LoginUserError.InvalidCredentials;
 
         if (verifyPassword == PasswordVerificationResult.SuccessRehashNeeded)
             user.PasswordHash = _passwordHasher.HashPassword(user, userLoginDto.Password);
@@ -137,12 +117,10 @@ public class UserService : IUserService
         _unitOfWork.RefreshTokens.Add(refreshToken);
         await _unitOfWork.SaveAsync(cancellationToken);
         
-        return new(
-            LoginUserResult.Success,
-            loginResponse);
+        return loginResponse;
     }
 
-    public async Task<ServiceOperationResult<RefreshTokenUserResult, LoginResponseDto>> RefreshTokenAsync(
+    public async Task<OperationResult<RefreshTokenUserError, LoginResponseDto>> RefreshTokenAsync(
         string cookieToken,
         CancellationToken cancellationToken)
     {
@@ -152,17 +130,13 @@ public class UserService : IUserService
             cancellationToken,
             noTracking: false);
         if (refreshTokenDb is null || refreshTokenDb.RevokedAtUtc is not null)
-            return new (
-                RefreshTokenUserResult.InvalidToken,
-                null);
+            return RefreshTokenUserError.InvalidToken;
 
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
         if (refreshTokenDb.IsExpired)
         {
             await _unitOfWork.SaveAsync(cancellationToken);
-            return new(
-                RefreshTokenUserResult.ExpiredToken,
-                null);
+            return RefreshTokenUserError.ExpiredToken;
         }
 
         var (accessToken, expiresAtUtc) = _accessTokenService.Build(refreshTokenDb.User);
@@ -178,12 +152,10 @@ public class UserService : IUserService
         _unitOfWork.RefreshTokens.Add(newRefreshToken);
         await _unitOfWork.SaveAsync(cancellationToken);
 
-        return new(
-            RefreshTokenUserResult.Success,
-            loginResponse);
+        return loginResponse;
     }
 
-    public async Task<ServiceOperationResult<LogoutUserResult, object>> LogoutAsync(
+    public async Task<OperationResult<LogoutUserError>> LogoutAsync(
         string refreshToken,
         CancellationToken cancellationToken)
     {
@@ -193,11 +165,11 @@ public class UserService : IUserService
             cancellationToken,
             noTracking: false);
         if (refreshTokenDb is null || refreshTokenDb.RevokedAtUtc is not null)
-            return new(LogoutUserResult.Success, null);
+            return OperationResult<LogoutUserError>.Ok();
 
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
         await _unitOfWork.SaveAsync(cancellationToken);
 
-        return new(LogoutUserResult.Success, null);
+        return OperationResult<LogoutUserError>.Ok();
     }
 }
