@@ -18,9 +18,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddApplicationOptions();
 
 // Database
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer("name=DefaultConnection")
-);
+builder.Services.AddApplicationDbContext();
 
 // CORS
 builder.Services.AddApplicationCors(builder.Configuration);

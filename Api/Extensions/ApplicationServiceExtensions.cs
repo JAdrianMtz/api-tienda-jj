@@ -6,11 +6,13 @@ using AspNetCoreRateLimit;
 using AutoMapper.Internal;
 using Core.Entities;
 using Core.Interfaces;
+using Infrastructure.Data;
 using Infrastructure.Repositories;
 using Infrastructure.Security;
 using Infrastructure.UnitOfWork;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -20,6 +22,18 @@ namespace Api.Extensions;
 
 public static class ApplicationServiceExtensions
 {
+    public static void AddApplicationDbContext(this IServiceCollection services)
+    {
+        var connectionString = "name=DefaultConnection";
+
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseSqlServer(connectionString, sqlOptions =>
+                sqlOptions.EnableRetryOnFailure(
+                    maxRetryCount: 3,
+                    maxRetryDelay: TimeSpan.FromSeconds(5),
+                    errorNumbersToAdd: null)));
+    }
+
     public static void AddApplicationCors(this IServiceCollection services, IConfiguration configuration)
     {
         var allowedOrigins = configuration
