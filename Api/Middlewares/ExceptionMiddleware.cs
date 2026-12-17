@@ -45,9 +45,10 @@ public class ExceptionMiddleware
 
                 var error = new Error
                 {
-                    ErrorMessage = ex.Message,
-                    StackTrace = ex.StackTrace,
-                    OcurredAtUtc = DateTime.UtcNow
+                    ExceptionType = ex.GetType().FullName ?? ex.GetType().Name,
+                    RequestPath = context.Request.Path,
+                    TraceId = context.TraceIdentifier,
+                    OccurredAtUtc = DateTime.UtcNow
                 };
 
                 dbContext.Add(error);

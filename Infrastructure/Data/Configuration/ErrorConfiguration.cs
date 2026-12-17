@@ -10,10 +10,16 @@ public class ErrorConfiguration : IEntityTypeConfiguration<Error>
     {
         builder.HasKey(e => e.Id);
 
-        builder.Property(e => e.ErrorMessage)
+        builder.Property(e => e.ExceptionType)
             .IsRequired();
 
-        builder.Property(e => e.OcurredAtUtc)
+        builder.Property(e => e.RequestPath)
+            .HasMaxLength(500);
+
+        builder.Property(e => e.TraceId)
+            .HasMaxLength(100);
+
+        builder.Property(e => e.OccurredAtUtc)
             .IsRequired();
     }
 }
