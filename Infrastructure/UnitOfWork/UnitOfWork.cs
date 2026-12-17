@@ -1,15 +1,18 @@
-﻿using Core.Interfaces;
+﻿using Core.Errors;
+using Core.Interfaces;
+using Core.Results;
 using Infrastructure.Data;
+using Infrastructure.Extensions;
 using Infrastructure.Repositories;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace Infrastructure.UnitOfWork;
 
-public class UnitOfWork : IUnitOfWork, IDisposable
+public class UnitOfWork : IUnitOfWork
 {
     private readonly ApplicationDbContext _context;
+    private readonly ILogger<UnitOfWork> _logger;
     private IBrandRepository _brands = null!;
     private ICategoryRepository _categories = null!;
     private IProductRepository _products = null!;
@@ -17,16 +20,17 @@ public class UnitOfWork : IUnitOfWork, IDisposable
     private IRoleRepository _roles = null!;
     private IRefreshTokenRepository _refreshTokens = null!;
 
-    public UnitOfWork(ApplicationDbContext context)
+    public UnitOfWork(ApplicationDbContext context, ILogger<UnitOfWork> logger)
     {
         _context = context;
+        _logger = logger;
     }
 
     public IBrandRepository Brands
     {
         get
         {
-            if (_brands == null)
+            if (_brands is null)
             {
                 _brands = new BrandRepository(_context);
             }
@@ -38,7 +42,7 @@ public class UnitOfWork : IUnitOfWork, IDisposable
     {
         get
         {
-            if (_categories == null)
+            if (_categories is null)
             {
                 _categories = new CategoryRepository(_context);
             }
@@ -50,7 +54,7 @@ public class UnitOfWork : IUnitOfWork, IDisposable
     {
         get
         {
-            if (_products == null)
+            if (_products is null)
             {
                 _products = new ProductRepository(_context);
             }
@@ -94,13 +98,38 @@ public class UnitOfWork : IUnitOfWork, IDisposable
         }
     }
 
-    public async Task<int> SaveAsync(CancellationToken cancellationToken)
+    public async Task<OperationResult<PersistenceError, int>> SaveAsync(
+        CancellationToken cancellationToken)
     {
-        return await _context.SaveChangesAsync(cancellationToken);
-    }
+        try
+        {
+            var affectedRows = await _context.SaveChangesAsync(cancellationToken);
+            return affectedRows;
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Se produjo un conflicto de concurrencia al guardar los cambios.");
 
-    public void Dispose()
-    {
-        _context.Dispose();
+            return PersistenceError.ConcurrencyConflict;
+        }
+        catch (DbUpdateException ex)
+            when (ex.IsUniqueConstraintViolation())
+        {
+            _logger.LogWarning(
+                ex,
+                "Se intentó guardar un registro que viola una restricción de unicidad.");
+
+            return PersistenceError.UniqueConstraintViolation;
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(
+                ex,
+                "Se produjo un error de persistencia al guardar los cambios.");
+
+            return PersistenceError.DatabaseError;
+        }
     }
 }

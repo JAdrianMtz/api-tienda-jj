@@ -1,6 +1,5 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Core.Errors;
+using Core.Results;
 
 namespace Core.Interfaces;
 
@@ -12,5 +11,6 @@ public interface IUnitOfWork
     IUserRepository Users { get; }
     IRoleRepository Roles { get; }
     IRefreshTokenRepository RefreshTokens { get; }
-    Task<int> SaveAsync(CancellationToken cancellationToken);
+    Task<OperationResult<PersistenceError, int>> SaveAsync(
+        CancellationToken cancellationToken);
 }

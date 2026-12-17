@@ -1,12 +1,11 @@
 ﻿using Api.Dtos;
 using Core.Authorization;
 using Core.Entities;
+using Core.Errors;
 using Core.Interfaces;
 using Core.Results;
 using Core.Results.UserErrors;
-using Infrastructure.Extensions;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace Api.Services;
 
@@ -70,19 +69,23 @@ public class UserService : IUserService
         user.UserRoles.Add(userRole);
         _unitOfWork.Users.Add(user);
 
-        try
-        {
-            var affectedRows = await _unitOfWork.SaveAsync(cancellationToken);
-            if (affectedRows <= 0)
-                return RegisterUserError.PersistenceError;
+        var saveResult = await _unitOfWork.SaveAsync(cancellationToken);
 
-            return user;
-        }
-        catch (DbUpdateException ex)
-            when (ex.IsUniqueConstraintViolation())
-        {
-            return RegisterUserError.UsernameAlreadyExists;
-        }
+        return saveResult.Match<OperationResult<RegisterUserError, User>>(
+            onSuccess: affectedRows => 
+                affectedRows > 0
+                    ? user
+                    : RegisterUserError.PersistenceError,
+            onFailure: error => error switch
+            {
+                PersistenceError.UniqueConstraintViolation =>
+                    RegisterUserError.UsernameAlreadyExists,
+
+                PersistenceError.ConcurrencyConflict =>
+                    RegisterUserError.PersistenceError,
+
+                _ => RegisterUserError.PersistenceError
+            });
     }
 
     public async Task<OperationResult<LoginUserError, LoginResponseDto>> LoginAsync(
