@@ -26,12 +26,14 @@ public static class ApplicationServiceExtensions
     {
         var connectionString = "name=DefaultConnection";
 
-        services.AddDbContext<ApplicationDbContext>(options =>
+        services.AddDbContextFactory<ApplicationDbContext>(options =>
             options.UseSqlServer(connectionString, sqlOptions =>
                 sqlOptions.EnableRetryOnFailure(
                     maxRetryCount: 3,
                     maxRetryDelay: TimeSpan.FromSeconds(5),
-                    errorNumbersToAdd: null)));
+                    errorNumbersToAdd: null)
+                )
+        );
     }
 
     public static void AddApplicationCors(this IServiceCollection services, IConfiguration configuration)

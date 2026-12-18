@@ -1,6 +1,8 @@
 ﻿using Core.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
 
 namespace Api.Middlewares;
 
@@ -8,13 +10,16 @@ public class ExceptionMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionMiddleware> _logger;
+    private readonly IDbContextFactory<ApplicationDbContext> _contextFactory;
 
     public ExceptionMiddleware(
         RequestDelegate next,
-        ILogger<ExceptionMiddleware> logger)
+        ILogger<ExceptionMiddleware> logger,
+        IDbContextFactory<ApplicationDbContext> contextFactory)
     {
         _next = next;
         _logger = logger;
+        _contextFactory = contextFactory;
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -22,6 +27,12 @@ public class ExceptionMiddleware
         try
         {
             await _next(context);
+        }
+        catch (OperationCanceledException)
+            when (context.RequestAborted.IsCancellationRequested)
+        {
+            _logger.LogInformation(
+                "La solicitud fue cancelada por el cliente.");
         }
         catch (Exception ex)
         {
@@ -40,14 +51,14 @@ public class ExceptionMiddleware
             // Intentar guardar la excepción sin impedir la respuesta 500
             try
             {
-                var dbContext = context.RequestServices
-                    .GetRequiredService<ApplicationDbContext>();
+                await using var dbContext =
+                    await _contextFactory.CreateDbContextAsync();
 
                 var error = new Error
                 {
                     ExceptionType = ex.GetType().FullName ?? ex.GetType().Name,
                     RequestPath = context.Request.Path,
-                    TraceId = context.TraceIdentifier,
+                    TraceId = Activity.Current?.TraceId.ToString(),
                     OccurredAtUtc = DateTime.UtcNow
                 };
 
