@@ -1,5 +1,6 @@
 ﻿using Api.Dtos;
 using Api.Services;
+using Core.Results;
 using Core.Results.UserErrors;
 using Microsoft.AspNetCore.Mvc;
 
@@ -54,6 +55,7 @@ public class UsersController : BaseApiController
     [HttpPost("login")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<LoginResponseDto>> LoginAsync(UserLoginDto userLoginDto, CancellationToken cancellationToken) 
     { 
         var loginResult = await _userService.LoginAsync(userLoginDto, cancellationToken);
@@ -63,17 +65,27 @@ public class UsersController : BaseApiController
                 SetRefreshTokenInCookie(loginResponse.RefreshToken, loginResponse.RefreshTokenExpiresAtUtc);
                 return Ok(loginResponse);
             },
-            onFailure: _ => 
-                Problem(
-                    statusCode: StatusCodes.Status401Unauthorized,
-                    title: "Credenciales incorrectas",
-                    detail: "El nombre de usuario o la contraseña son incorrectos.")
+            onFailure: error => error switch
+            {
+                LoginUserError.InvalidCredentials => 
+                    Problem(
+                        statusCode: StatusCodes.Status401Unauthorized,
+                        title: "Credenciales incorrectas",
+                        detail: "El nombre de usuario o la contraseña son incorrectos."),
+
+                _ => Problem(
+                    statusCode: StatusCodes.Status500InternalServerError,
+                    title: "Error interno del servidor",
+                    detail: "No fue posible completar el inicio de sesión.")
+            }
+                
         );
     }
 
     [HttpPost("refresh-token")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<ActionResult<LoginResponseDto>> RefreshTokenAsync(CancellationToken cancellationToken)
     {
         if(!Request.Cookies.TryGetValue("refreshToken", out var cookieToken))
@@ -91,25 +103,49 @@ public class UsersController : BaseApiController
                 SetRefreshTokenInCookie(loginResponse.RefreshToken, loginResponse.RefreshTokenExpiresAtUtc);
                 return Ok(loginResponse);
             },
-            onFailure: _ => Unauthorized()
+            onFailure: error =>
+            {
+                switch (error)
+                {
+                    case RefreshTokenUserError.ExpiredToken:
+                    case RefreshTokenUserError.InvalidToken:
+                        DeleteCookie("refreshToken");
+
+                        return Unauthorized();
+
+                    default:
+                        return Problem(
+                            statusCode: StatusCodes.Status500InternalServerError,
+                            title: "Error interno del servidor",
+                            detail: "No fue posible rotar el token de inicio de sesión.");
+                }
+            }
         );
     }
 
     [HttpPost("logout")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> LogoutAsync(CancellationToken cancellationToken)
     {
+        OperationResult<LogoutUserError> logoutResult =
+        OperationResult<LogoutUserError>.Ok();
+
         if (Request.Cookies.TryGetValue("refreshToken", out var cookieToken))
         {
-            await _userService.LogoutAsync(cookieToken, cancellationToken);
+            logoutResult = await _userService.LogoutAsync(
+                cookieToken,
+                cancellationToken);
         }
 
-        Response.Cookies.Delete("refreshToken", new CookieOptions
-        {
-            Path = "/"
-        });
-        
-        return NoContent();
+        DeleteCookie("refreshToken");
+
+        return logoutResult.Match<IActionResult>(
+            onSuccess: () => NoContent(),
+            onFailure: _ => Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                title: "Error al cerrar sesión",
+                detail: "No fue posible completar el cierre de sesión."));
     }
 
     private void SetRefreshTokenInCookie(string refreshToken, DateTime expirationDate) 
@@ -124,5 +160,13 @@ public class UsersController : BaseApiController
         };
 
         Response.Cookies.Append("refreshToken", refreshToken, cookieOptions);
+    }
+
+    private void DeleteCookie(string cookieName)
+    {
+        Response.Cookies.Delete(cookieName, new CookieOptions
+        {
+            Path = "/"
+        });
     }
 }

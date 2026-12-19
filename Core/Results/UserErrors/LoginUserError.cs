@@ -2,5 +2,6 @@
 
 public enum LoginUserError
 {
-    InvalidCredentials
+    InvalidCredentials,
+    PersistenceError
 }

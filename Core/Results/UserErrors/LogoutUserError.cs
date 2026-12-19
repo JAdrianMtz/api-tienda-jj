@@ -2,5 +2,5 @@
 
 public enum LogoutUserError
 {
-    None
+    PersistenceError
 }

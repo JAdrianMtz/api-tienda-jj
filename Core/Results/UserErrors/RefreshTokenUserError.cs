@@ -3,5 +3,6 @@
 public enum RefreshTokenUserError
 {
     InvalidToken,
-    ExpiredToken
+    ExpiredToken,
+    PersistenceError
 }

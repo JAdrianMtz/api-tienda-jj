@@ -118,9 +118,14 @@ public class UserService : IUserService
         };
 
         _unitOfWork.RefreshTokens.Add(refreshToken);
-        await _unitOfWork.SaveAsync(cancellationToken);
-        
-        return loginResponse;
+        var saveResult = await _unitOfWork.SaveAsync(cancellationToken);
+
+        return saveResult.Match<OperationResult<LoginUserError, LoginResponseDto>>(
+            onSuccess: affectedRows =>
+                affectedRows > 0
+                    ? loginResponse
+                    : LoginUserError.PersistenceError,
+            onFailure: _ => LoginUserError.PersistenceError);
     }
 
     public async Task<OperationResult<RefreshTokenUserError, LoginResponseDto>> RefreshTokenAsync(
@@ -138,8 +143,14 @@ public class UserService : IUserService
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
         if (refreshTokenDb.IsExpired)
         {
-            await _unitOfWork.SaveAsync(cancellationToken);
-            return RefreshTokenUserError.ExpiredToken;
+            var revokedResult = await _unitOfWork.SaveAsync(cancellationToken);
+
+            return revokedResult.Match<OperationResult<RefreshTokenUserError, LoginResponseDto>>(
+                onSuccess: affectedRows =>
+                    affectedRows > 0
+                        ? RefreshTokenUserError.ExpiredToken
+                        : RefreshTokenUserError.PersistenceError,
+                onFailure: _ => RefreshTokenUserError.PersistenceError);
         }
 
         var (accessToken, expiresAtUtc) = _accessTokenService.Build(refreshTokenDb.User);
@@ -153,9 +164,14 @@ public class UserService : IUserService
         };
 
         _unitOfWork.RefreshTokens.Add(newRefreshToken);
-        await _unitOfWork.SaveAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveAsync(cancellationToken);
 
-        return loginResponse;
+        return saveResult.Match<OperationResult<RefreshTokenUserError, LoginResponseDto>>(
+            onSuccess: affectedRows =>
+                affectedRows > 0
+                    ? loginResponse
+                    : RefreshTokenUserError.PersistenceError,
+            onFailure: _ => RefreshTokenUserError.PersistenceError);
     }
 
     public async Task<OperationResult<LogoutUserError>> LogoutAsync(
@@ -171,8 +187,13 @@ public class UserService : IUserService
             return OperationResult<LogoutUserError>.Ok();
 
         refreshTokenDb.RevokedAtUtc = DateTime.UtcNow;
-        await _unitOfWork.SaveAsync(cancellationToken);
+        var saveResult = await _unitOfWork.SaveAsync(cancellationToken);
 
-        return OperationResult<LogoutUserError>.Ok();
+        return saveResult.Match<OperationResult<LogoutUserError>>(
+            onSuccess: affectedRows =>
+                affectedRows > 0
+                    ? OperationResult<LogoutUserError>.Ok()
+                    : LogoutUserError.PersistenceError,
+            onFailure: _ => LogoutUserError.PersistenceError);
     }
 }
