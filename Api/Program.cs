@@ -47,6 +47,7 @@ if (app.Environment.IsDevelopment())
 }
 
 // Migrations and Seeder
+if (!app.Environment.IsEnvironment("Testing"))
 {
     using var scope = app.Services.CreateScope();
 
@@ -57,6 +58,7 @@ if (app.Environment.IsDevelopment())
     try
     {
         var context = services.GetRequiredService<ApplicationDbContext>();
+
         await context.Database.MigrateAsync();
         await DataSeeder.SeedAsync(context, seedLogger);
         await DataSeeder.SeedRolesAsync(context, seedLogger);
@@ -80,3 +82,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

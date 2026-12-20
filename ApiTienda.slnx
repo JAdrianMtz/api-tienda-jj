@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Tests/">
+    <Project Path="Tests/ApiTienda.IntegrationTests/ApiTienda.IntegrationTests.csproj" />
     <Project Path="Tests/ApiTienda.UnitTests/ApiTienda.UnitTests.csproj" />
   </Folder>
   <Project Path="Api/Api.csproj" />
