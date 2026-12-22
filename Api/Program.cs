@@ -11,7 +11,7 @@ builder.Services.AddApplicationControllers();
 builder.Services.AddApplicationOpenApi(builder.Configuration);
 
 // Security
-builder.Services.AddApplicationAuthentication(builder.Configuration, builder.Environment);
+builder.Services.AddApplicationAuthentication(builder.Environment);
 builder.Services.AddAuthorization();
 
 // Options

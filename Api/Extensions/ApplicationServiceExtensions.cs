@@ -13,6 +13,7 @@ using Infrastructure.UnitOfWork;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -140,12 +141,8 @@ public static class ApplicationServiceExtensions
             .ValidateOnStart();
     }
 
-    public static void AddApplicationAuthentication(this IServiceCollection services, IConfiguration configuration, IWebHostEnvironment environment)
+    public static void AddApplicationAuthentication(this IServiceCollection services, IWebHostEnvironment environment)
     {
-        var jwtSettings = configuration
-            .GetSection(JwtSettings.Section)
-            .Get<JwtSettings>()!;
-
         services
             .AddAuthentication(options =>
             {
@@ -157,26 +154,33 @@ public static class ApplicationServiceExtensions
                 options.MapInboundClaims = false;
                 options.RequireHttpsMetadata = !environment.IsDevelopment(); // false en desarrollo; true para producción
                 options.UseSecurityTokenValidators = false;
+            });
+
+        services
+            .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<JwtSettings>>((options, jwtOptions) =>
+            {
+                var jwtSettings = jwtOptions.Value;
 
                 options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
+                    {
+                        ValidateIssuer = true,
+                        ValidateAudience = true,
+                        ValidateLifetime = true,
+                        ValidateIssuerSigningKey = true,
 
-                    ValidIssuer = jwtSettings.Issuer,
-                    ValidAudience = jwtSettings.Audience,
+                        ValidIssuer = jwtSettings.Issuer,
+                        ValidAudience = jwtSettings.Audience,
 
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.UTF8.GetBytes(jwtSettings.SecretKey)
-                    ),
+                        IssuerSigningKey = new SymmetricSecurityKey(
+                            Encoding.UTF8.GetBytes(jwtSettings.SecretKey)
+                        ),
 
-                    ClockSkew = TimeSpan.Zero,
-                    
-                    NameClaimType = JwtRegisteredClaimNames.Name,
-                    RoleClaimType = ClaimTypes.Role
-                };
+                        ClockSkew = TimeSpan.Zero,
+
+                        NameClaimType = JwtRegisteredClaimNames.Name,
+                        RoleClaimType = ClaimTypes.Role
+                    };
             });
     }
 
