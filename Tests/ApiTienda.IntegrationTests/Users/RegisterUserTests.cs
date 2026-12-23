@@ -14,7 +14,7 @@ namespace ApiTienda.IntegrationTests.Users;
 [Collection("Integration Tests")]
 public class RegisterUserTests : IntegrationTestBase
 {
-    private readonly string url = "/api/Users";
+    private readonly string url = "/api/Users/register";
 
     public RegisterUserTests(DatabaseFixture fixture) : base(fixture) 
     {
@@ -51,7 +51,7 @@ public class RegisterUserTests : IntegrationTestBase
 
         // Act
         var response = await client.PostAsJsonAsync(
-            $"{url}/register",
+            url,
             userRegisterDto);
 
         // Assert
@@ -113,7 +113,7 @@ public class RegisterUserTests : IntegrationTestBase
 
         // Act
         var response = await client.PostAsJsonAsync(
-            $"{url}/register",
+            url,
             userRegisterDto);
 
         // Assert
@@ -134,6 +134,46 @@ public class RegisterUserTests : IntegrationTestBase
                 .CountAsync(u => u.Username == userRegisterDto.Username);
 
             Assert.Equal(1, existingUsersCount);
+        }
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WhenDefaultRoleDoesNotExist_ReturnsInternalServerError()
+    {
+        // Arrange
+        var userRegisterDto = new UserRegisterDto
+        {
+            Name = "Name",
+            LastName = "LastName",
+            Username = "Username",
+            Email = "mail@mail.com",
+            Password = "aA123456!"
+        };
+
+        using var client = Fixture.Factory.CreateClient();
+
+        // Act
+        var response = await client.PostAsJsonAsync(
+            url,
+            userRegisterDto);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+
+        Assert.NotNull(body);
+        Assert.Equal("Error interno del servidor", body.Title);
+        Assert.Equal("No fue posible completar el registro.", body.Detail);
+
+        await using(var scope = Fixture.Factory.Services.CreateAsyncScope())
+        {
+            var context = scope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            var userExists = await context.Users
+                .AnyAsync(u => u.Username == userRegisterDto.Username);
+            Assert.False(userExists);
         }
     }
 }
