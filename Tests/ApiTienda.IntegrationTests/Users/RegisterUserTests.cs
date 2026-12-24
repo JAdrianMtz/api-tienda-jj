@@ -14,14 +14,14 @@ namespace ApiTienda.IntegrationTests.Users;
 [Collection("Integration Tests")]
 public class RegisterUserTests : IntegrationTestBase
 {
-    private readonly string url = "/api/Users/register";
+    private readonly string _url = "/api/Users/register";
 
     public RegisterUserTests(DatabaseFixture fixture) : base(fixture) 
     {
     }
 
     [Fact]
-    public async Task RegisterAsync_WhenDataIsValid_ReturnsCreatedAndPersistsUser()
+    public async Task RegisterAsync_WhenDataIsValid_PersistsUserAndReturnsCreated()
     {
         // Arrange
         await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
@@ -51,7 +51,7 @@ public class RegisterUserTests : IntegrationTestBase
 
         // Act
         var response = await client.PostAsJsonAsync(
-            url,
+            _url,
             userRegisterDto);
 
         // Assert
@@ -62,7 +62,7 @@ public class RegisterUserTests : IntegrationTestBase
         Assert.NotNull(body);
         Assert.Equal("Usuario registrado correctamente", body.Message);
 
-        await using(var scope = Fixture.Factory.Services.CreateAsyncScope())
+        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
@@ -100,7 +100,7 @@ public class RegisterUserTests : IntegrationTestBase
             Password = "aA123456!"
         };
 
-        await using(var scope = Fixture.Factory.Services.CreateAsyncScope())
+        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
@@ -113,7 +113,7 @@ public class RegisterUserTests : IntegrationTestBase
 
         // Act
         var response = await client.PostAsJsonAsync(
-            url,
+            _url,
             userRegisterDto);
 
         // Assert
@@ -154,7 +154,7 @@ public class RegisterUserTests : IntegrationTestBase
 
         // Act
         var response = await client.PostAsJsonAsync(
-            url,
+            _url,
             userRegisterDto);
 
         // Assert
@@ -166,7 +166,7 @@ public class RegisterUserTests : IntegrationTestBase
         Assert.Equal("Error interno del servidor", body.Title);
         Assert.Equal("No fue posible completar el registro.", body.Detail);
 
-        await using(var scope = Fixture.Factory.Services.CreateAsyncScope())
+        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
         {
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
