@@ -85,7 +85,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
         request.Headers.Add("Cookie", $"refreshToken={plainRefreshToken}");
 
         // Act
-        var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -173,7 +173,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
         using var client = Fixture.Factory.CreateClient();
 
         // Act
-        var response = await client.PostAsync(_url, content: null);
+        using var response = await client.PostAsync(_url, content: null);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -204,7 +204,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
         request.Headers.Add("Cookie", "refreshToken=RefreshTokenValue");
 
         // Act
-        var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -283,7 +283,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
         request.Headers.Add("Cookie", $"refreshToken={plainRefreshToken}");
 
         // Act
-        var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -365,7 +365,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
         request.Headers.Add("Cookie", $"refreshToken={plainRefreshToken}");
 
         // Act
-        var response = await client.SendAsync(request);
+        using var response = await client.SendAsync(request);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

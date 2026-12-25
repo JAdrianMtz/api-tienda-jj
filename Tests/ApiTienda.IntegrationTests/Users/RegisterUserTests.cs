@@ -50,7 +50,7 @@ public class RegisterUserTests : IntegrationTestBase
         using var client = Fixture.Factory.CreateClient();
 
         // Act
-        var response = await client.PostAsJsonAsync(
+        using var response = await client.PostAsJsonAsync(
             _url,
             userRegisterDto);
 
@@ -112,7 +112,7 @@ public class RegisterUserTests : IntegrationTestBase
         using var client = Fixture.Factory.CreateClient();
 
         // Act
-        var response = await client.PostAsJsonAsync(
+        using var response = await client.PostAsJsonAsync(
             _url,
             userRegisterDto);
 
@@ -153,7 +153,7 @@ public class RegisterUserTests : IntegrationTestBase
         using var client = Fixture.Factory.CreateClient();
 
         // Act
-        var response = await client.PostAsJsonAsync(
+        using var response = await client.PostAsJsonAsync(
             _url,
             userRegisterDto);
 
