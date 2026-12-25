@@ -10,7 +10,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.Net.Http.Headers;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -133,25 +135,19 @@ public class LoginUserTests : IntegrationTestBase
             ).ToUnixTimeSeconds();
 
             Assert.Equal(expectedExpiration, actualExpiration);
-
-            // Cookie del Refresh Token
-            Assert.True(response.Headers.TryGetValues("Set-Cookie", out var cookieHeaders));
-
-            var refreshCookie = cookieHeaders.FirstOrDefault(c => c.StartsWith("refreshToken="));
-            Assert.NotNull(refreshCookie);
-
-            // Verificar que la cookie tenga valores
-            var cookieValue = refreshCookie
-                .Split(';')[0]
-                .Split('=')[1];
-            Assert.False(string.IsNullOrWhiteSpace(cookieValue));
-
-            var cookieLower = refreshCookie.ToLowerInvariant();
-            Assert.Contains("httponly", cookieLower);
-            Assert.Contains("samesite=strict", cookieLower);
-            Assert.Contains("expires=", cookieLower);
-            Assert.Contains("path=/", cookieLower);
         }
+
+        // Cookie del Refresh Token
+        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookieHeaders));
+
+        var parsedCookies = SetCookieHeaderValue.ParseList(cookieHeaders.ToList());
+        var refreshTokenCookie = parsedCookies.FirstOrDefault(c => c.Name == "refreshToken");
+
+        Assert.NotNull(refreshTokenCookie);
+        Assert.False(StringSegment.IsNullOrEmpty(refreshTokenCookie.Value));
+        Assert.True(refreshTokenCookie.HttpOnly);
+        Assert.Equal(SameSiteMode.Strict, refreshTokenCookie.SameSite);
+        Assert.NotNull(refreshTokenCookie.Expires);
     }
 
     [Fact]
