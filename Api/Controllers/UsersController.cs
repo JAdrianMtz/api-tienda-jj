@@ -128,8 +128,7 @@ public class UsersController : BaseApiController
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> LogoutAsync(CancellationToken cancellationToken)
     {
-        OperationResult<LogoutUserError> logoutResult =
-        OperationResult<LogoutUserError>.Ok();
+        var logoutResult = OperationResult<LogoutUserError>.Ok();
 
         if (Request.Cookies.TryGetValue("refreshToken", out var cookieToken))
         {

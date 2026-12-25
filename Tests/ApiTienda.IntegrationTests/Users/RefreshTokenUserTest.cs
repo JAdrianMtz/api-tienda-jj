@@ -60,7 +60,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var jwtSettings = scope.ServiceProvider
                 .GetRequiredService<IOptions<JwtSettings>>()
                 .Value;
-            var jwtExpirationDays = jwtSettings.RefreshTokenExpirationDays;
+            var refreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
 
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
@@ -74,7 +74,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var (refreshToken, token) = tokenHasher.Create(user.Id);
             plainRefreshToken = token;
             refreshToken.CreatedAtUtc = now.AddDays(-1);
-            refreshToken.ExpiresAtUtc = now.AddDays(jwtExpirationDays - 1);
+            refreshToken.ExpiresAtUtc = now.AddDays(refreshTokenExpirationDays - 1);
             context.Add(refreshToken);
             await context.SaveChangesAsync();
         }
@@ -257,7 +257,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var jwtSettings = scope.ServiceProvider
                 .GetRequiredService<IOptions<JwtSettings>>()
                 .Value;
-            var jwtExpirationDays = jwtSettings.RefreshTokenExpirationDays;
+            var refreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
 
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
@@ -271,7 +271,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var (refreshToken, token) = tokenHasher.Create(user.Id);
             plainRefreshToken = token;
             refreshToken.CreatedAtUtc = now.AddDays(-2);
-            refreshToken.ExpiresAtUtc = now.AddDays(jwtExpirationDays - 2);
+            refreshToken.ExpiresAtUtc = now.AddDays(refreshTokenExpirationDays - 2);
             refreshToken.RevokedAtUtc = revokedDate;
             context.Add(refreshToken);
             await context.SaveChangesAsync();
@@ -340,7 +340,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var jwtSettings = scope.ServiceProvider
                 .GetRequiredService<IOptions<JwtSettings>>()
                 .Value;
-            var jwtExpirationDays = jwtSettings.RefreshTokenExpirationDays;
+            var refreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
 
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
@@ -353,8 +353,8 @@ public class RefreshTokenUserTest : IntegrationTestBase
 
             var (refreshToken, token) = tokenHasher.Create(user.Id);
             plainRefreshToken = token;
-            refreshToken.CreatedAtUtc = now.AddDays(-2 * jwtExpirationDays);
-            refreshToken.ExpiresAtUtc = now.AddDays(-1 * jwtExpirationDays);
+            refreshToken.CreatedAtUtc = now.AddDays(-2 * refreshTokenExpirationDays);
+            refreshToken.ExpiresAtUtc = now.AddDays(-1 * refreshTokenExpirationDays);
             context.Add(refreshToken);
             await context.SaveChangesAsync();
         }
