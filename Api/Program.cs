@@ -49,7 +49,7 @@ if (app.Environment.IsDevelopment())
 // Migrations and Seeder
 if (!app.Environment.IsEnvironment("Testing"))
 {
-    using var scope = app.Services.CreateScope();
+    await using var scope = app.Services.CreateAsyncScope();
 
     var services = scope.ServiceProvider;
     var logger = services.GetRequiredService<ILogger<Program>>();
