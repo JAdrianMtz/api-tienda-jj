@@ -1,15 +1,12 @@
 ﻿using Api.Configuration;
 using Api.Services;
+using ApiTienda.IntegrationTests.Helpers;
 using ApiTienda.IntegrationTests.Infrastructure;
-using Azure;
-using Azure.Core;
 using Core.Entities;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
-using Microsoft.Net.Http.Headers;
 using System.Net;
 
 namespace ApiTienda.IntegrationTests.Users;
@@ -91,14 +88,7 @@ public class LogoutUserTest : IntegrationTestBase
         }
 
         // Cookie del Refresh Token eliminada
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookieHeaders));
-
-        var parsedCookies = SetCookieHeaderValue.ParseList(cookieHeaders.ToList());
-        var refreshTokenCookie = parsedCookies.FirstOrDefault(c => c.Name == "refreshToken");
-
-        Assert.NotNull(refreshTokenCookie);
-        Assert.True(StringSegment.IsNullOrEmpty(refreshTokenCookie.Value));
-        Assert.Equal(DateTimeOffset.UnixEpoch, refreshTokenCookie.Expires);
+        HttpResponseAssertions.AssertRefreshTokenCookieDeleted(response);
     }
 
     [Fact]
@@ -114,14 +104,7 @@ public class LogoutUserTest : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         // Cookie del Refresh Token eliminada
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookieHeaders));
-
-        var parsedCookies = SetCookieHeaderValue.ParseList(cookieHeaders.ToList());
-        var refreshTokenCookie = parsedCookies.FirstOrDefault(c => c.Name == "refreshToken");
-
-        Assert.NotNull(refreshTokenCookie);
-        Assert.True(StringSegment.IsNullOrEmpty(refreshTokenCookie.Value));
-        Assert.Equal(DateTimeOffset.UnixEpoch, refreshTokenCookie.Expires);
+        HttpResponseAssertions.AssertRefreshTokenCookieDeleted(response);
     }
 
     [Fact]
@@ -140,14 +123,7 @@ public class LogoutUserTest : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         // Cookie del Refresh Token eliminada
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookieHeaders));
-
-        var parsedCookies = SetCookieHeaderValue.ParseList(cookieHeaders.ToList());
-        var refreshTokenCookie = parsedCookies.FirstOrDefault(c => c.Name == "refreshToken");
-
-        Assert.NotNull(refreshTokenCookie);
-        Assert.True(StringSegment.IsNullOrEmpty(refreshTokenCookie.Value));
-        Assert.Equal(DateTimeOffset.UnixEpoch, refreshTokenCookie.Expires);
+        HttpResponseAssertions.AssertRefreshTokenCookieDeleted(response);
     }
 
     [Fact]
@@ -205,13 +181,6 @@ public class LogoutUserTest : IntegrationTestBase
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
 
         // Cookie del Refresh Token eliminada
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookieHeaders));
-
-        var parsedCookies = SetCookieHeaderValue.ParseList(cookieHeaders.ToList());
-        var refreshTokenCookie = parsedCookies.FirstOrDefault(c => c.Name == "refreshToken");
-
-        Assert.NotNull(refreshTokenCookie);
-        Assert.True(StringSegment.IsNullOrEmpty(refreshTokenCookie.Value));
-        Assert.Equal(DateTimeOffset.UnixEpoch, refreshTokenCookie.Expires);
+        HttpResponseAssertions.AssertRefreshTokenCookieDeleted(response);
     }
 }

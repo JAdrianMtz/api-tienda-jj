@@ -1,5 +1,6 @@
 ﻿using Api.Configuration;
 using Api.Dtos;
+using ApiTienda.IntegrationTests.Helpers;
 using ApiTienda.IntegrationTests.Infrastructure;
 using Core.Authorization;
 using Core.Entities;
@@ -10,9 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
-using Microsoft.Extensions.Primitives;
 using Microsoft.IdentityModel.JsonWebTokens;
-using Microsoft.Net.Http.Headers;
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
@@ -138,16 +137,7 @@ public class LoginUserTests : IntegrationTestBase
         }
 
         // Cookie del Refresh Token
-        Assert.True(response.Headers.TryGetValues(HeaderNames.SetCookie, out var cookieHeaders));
-
-        var parsedCookies = SetCookieHeaderValue.ParseList(cookieHeaders.ToList());
-        var refreshTokenCookie = parsedCookies.FirstOrDefault(c => c.Name == "refreshToken");
-
-        Assert.NotNull(refreshTokenCookie);
-        Assert.False(StringSegment.IsNullOrEmpty(refreshTokenCookie.Value));
-        Assert.True(refreshTokenCookie.HttpOnly);
-        Assert.Equal(SameSiteMode.Strict, refreshTokenCookie.SameSite);
-        Assert.NotNull(refreshTokenCookie.Expires);
+        HttpResponseAssertions.AssertRefreshTokenCookieCreated(response);
     }
 
     [Fact]
