@@ -3,10 +3,8 @@ using Api.Dtos;
 using ApiTienda.IntegrationTests.Helpers;
 using ApiTienda.IntegrationTests.Infrastructure;
 using Core.Authorization;
-using Core.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -36,36 +34,9 @@ public class LoginUserTests : IntegrationTestBase
             Username = "Username",
             Password = "aA123456!"
         };
-        var user = new User
-        {
-            Name = "Name",
-            LastName = "LastName",
-            Username = userLoginDto.Username,
-            Email = "mail@mail.com"
-        };
-        var defaultRole = new Role
-        {
-            Name = AppRoles.DefaultRole.ToString()
-        };
-        var userRole = new UserRoles
-        { 
-            Role =  defaultRole,
-            User = user
-        };
-        user.UserRoles.Add(userRole);
-
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var passwordHasher = scope.ServiceProvider
-                .GetRequiredService<IPasswordHasher<User>>();
-            user.PasswordHash = passwordHasher.HashPassword(user, userLoginDto.Password);
-
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            context.Add(user);
-            await context.SaveChangesAsync();
-        }
+        var user = await DataFactory.CreateUserAsync();
+        await DataFactory.CreateDefaultRoleAsync();
+        await DataFactory.AssignDefaultRoleAsync(user);
 
         using var client = Fixture.Factory.CreateClient();
 
@@ -95,7 +66,7 @@ public class LoginUserTests : IntegrationTestBase
             var accessToken = tokenHandler.ReadJsonWebToken(body.AccessToken);
 
             // Obtener IOptionsMonitor<JwtBearerOptions> y extraer las opciones para el esquema "Bearer"
-            var jwtBearerOptions = Fixture.Factory.Services
+            var jwtBearerOptions = scope.ServiceProvider
                 .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
                 .Get(JwtBearerDefaults.AuthenticationScheme);
             var validationParameters = jwtBearerOptions.TokenValidationParameters;
@@ -107,7 +78,7 @@ public class LoginUserTests : IntegrationTestBase
 
             Assert.Equal(user.Id.ToString(), accessToken.Subject);
             Assert.Equal(user.Email, accessToken.GetClaim("email")?.Value);
-            Assert.Equal(defaultRole.Name, accessToken.GetClaim(ClaimTypes.Role)?.Value);
+            Assert.Equal(AppRoles.DefaultRole.ToString(), accessToken.GetClaim(ClaimTypes.Role)?.Value);
 
             // Fecha de expiración del JWT está en el futuro y dentro del rango configurado
             var now = DateTime.UtcNow;
@@ -185,27 +156,8 @@ public class LoginUserTests : IntegrationTestBase
             Username = "Username",
             Password = "aA123456!"
         };
-        var user = new User
-        {
-            Name = "Name",
-            LastName = "LastName",
-            Username = userLoginDto.Username,
-            Email = "mail@mail.com"
-        };
         var realPassword = "RealPassword12345!";
-
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var passwordHasher = scope.ServiceProvider
-                .GetRequiredService<IPasswordHasher<User>>();
-            user.PasswordHash = passwordHasher.HashPassword(user, realPassword);
-
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            context.Add(user);
-            await context.SaveChangesAsync();
-        }
+        await DataFactory.CreateUserAsync(password: realPassword);
 
         using var client = Fixture.Factory.CreateClient();
 

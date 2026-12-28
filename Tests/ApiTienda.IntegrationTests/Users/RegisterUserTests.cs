@@ -24,20 +24,7 @@ public class RegisterUserTests : IntegrationTestBase
     public async Task RegisterAsync_WhenDataIsValid_PersistsUserAndReturnsCreated()
     {
         // Arrange
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            var defaultRole = new Role 
-            {
-                Name = AppRoles.DefaultRole.ToString()
-            };
-
-            context.Add(defaultRole);
-            await context.SaveChangesAsync();
-        }
-
+        await DataFactory.CreateDefaultRoleAsync();
         var userRegisterDto = new UserRegisterDto
         {
             Name = "Name",
@@ -66,16 +53,15 @@ public class RegisterUserTests : IntegrationTestBase
         {
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
+
             var userExists = await context.Users.
                 AnyAsync(u => u.Username == userRegisterDto.Username);
-
             Assert.True(userExists);
 
             var hasDefaultRole = await context.Set<UserRoles>()
                 .AnyAsync(ur =>
                     ur.User.Username == userRegisterDto.Username &&
                     ur.Role.Name == AppRoles.DefaultRole.ToString());
-
             Assert.True(hasDefaultRole);
         }
     }
@@ -84,13 +70,7 @@ public class RegisterUserTests : IntegrationTestBase
     public async Task RegisterAsync_WhenUsernameAlreadyExists_ReturnsConflict()
     {
         // Arrange
-        var user = new User
-        {
-            Name = "Name",
-            LastName = "LastName",
-            Username = "Username",
-            Email = "mail@mail.com"
-        };
+        await DataFactory.CreateUserAsync();
         var userRegisterDto = new UserRegisterDto
         {
             Name = "Name",
@@ -99,15 +79,6 @@ public class RegisterUserTests : IntegrationTestBase
             Email = "mail@mail.com",
             Password = "aA123456!"
         };
-
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            context.Add(user);
-            await context.SaveChangesAsync();
-        }
 
         using var client = Fixture.Factory.CreateClient();
 
@@ -132,7 +103,6 @@ public class RegisterUserTests : IntegrationTestBase
 
             var existingUsersCount = await context.Users
                 .CountAsync(u => u.Username == userRegisterDto.Username);
-
             Assert.Equal(1, existingUsersCount);
         }
     }

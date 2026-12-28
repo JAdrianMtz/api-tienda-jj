@@ -1,10 +1,8 @@
 ﻿using Api.Configuration;
 using Api.Dtos;
-using Api.Services;
 using ApiTienda.IntegrationTests.Helpers;
 using ApiTienda.IntegrationTests.Infrastructure;
 using Core.Authorization;
-using Core.Entities;
 using Infrastructure.Data;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
@@ -31,63 +29,26 @@ public class RefreshTokenUserTest : IntegrationTestBase
     public async Task RefreshTokenAsync_WhenTokenIsValid_RevokesCurrentTokenAndReturnsNewToken()
     {
         // Arrange
-        var now = DateTime.UtcNow;
-
-        var user = new User
-        {
-            Name = "Name",
-            LastName = "LastName",
-            Username = "Username",
-            Email = "mail@mail.com",
-            PasswordHash = "Password"
-        };
-        var defaultRole = new Role
-        {
-            Name = AppRoles.DefaultRole.ToString()
-        };
-        var userRole = new UserRoles
-        {
-            Role = defaultRole,
-            User = user
-        };
-        user.UserRoles.Add(userRole);
-
-        var plainRefreshToken = "";
-
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var jwtSettings = scope.ServiceProvider
-                .GetRequiredService<IOptions<JwtSettings>>()
-                .Value;
-            var refreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
-
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            context.Add(user);
-            await context.SaveChangesAsync();
-
-            var tokenHasher = scope.ServiceProvider
-                .GetRequiredService<IRefreshTokenService>();
-
-            var (refreshToken, token) = tokenHasher.Create(user.Id);
-            plainRefreshToken = token;
-            refreshToken.CreatedAtUtc = now.AddDays(-1);
-            refreshToken.ExpiresAtUtc = now.AddDays(refreshTokenExpirationDays - 1);
-            context.Add(refreshToken);
-            await context.SaveChangesAsync();
-        }
+        var user = await DataFactory.CreateUserAsync();
+        await DataFactory.CreateDefaultRoleAsync();
+        await DataFactory.AssignDefaultRoleAsync(user);
+        var (refreshToken, plainRefreshToken) = await DataFactory.CreateRefreshTokenAsync(
+            user.Id, 
+            createdAgo: TimeSpan.FromDays(1));
 
         using var client = Fixture.Factory.CreateClient();
 
         using var request = new HttpRequestMessage(HttpMethod.Post, _url);
         request.Headers.Add("Cookie", $"refreshToken={plainRefreshToken}");
 
+        var now = DateTime.UtcNow;
+
         // Act
         using var response = await client.SendAsync(request);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(refreshToken.RevokedAtUtc is null);
 
         var body = await response.Content.ReadFromJsonAsync<LoginResponseDto>();
         Assert.NotNull(body);
@@ -97,8 +58,8 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var context = scope.ServiceProvider
                 .GetRequiredService<ApplicationDbContext>();
 
-            var revokedRefreshToken = context.RefreshTokens
-                .FirstOrDefault(rt => rt.UserId == user.Id && rt.RevokedAtUtc.HasValue);
+            var revokedRefreshToken = await context.RefreshTokens
+                .SingleOrDefaultAsync(rt => rt.UserId == user.Id && rt.RevokedAtUtc.HasValue);
             Assert.NotNull(revokedRefreshToken);
             Assert.True(revokedRefreshToken.RevokedAtUtc > now);
 
@@ -112,7 +73,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
             var accessToken = tokenHandler.ReadJsonWebToken(body.AccessToken);
 
             // Obtener IOptionsMonitor<JwtBearerOptions> y extraer las opciones para el esquema "Bearer"
-            var jwtBearerOptions = Fixture.Factory.Services
+            var jwtBearerOptions = scope.ServiceProvider
                 .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
                 .Get(JwtBearerDefaults.AuthenticationScheme);
             var validationParameters = jwtBearerOptions.TokenValidationParameters;
@@ -124,7 +85,7 @@ public class RefreshTokenUserTest : IntegrationTestBase
 
             Assert.Equal(user.Id.ToString(), accessToken.Subject);
             Assert.Equal(user.Email, accessToken.GetClaim("email")?.Value);
-            Assert.Equal(defaultRole.Name, accessToken.GetClaim(ClaimTypes.Role)?.Value);
+            Assert.Equal(AppRoles.DefaultRole.ToString(), accessToken.GetClaim(ClaimTypes.Role)?.Value);
 
             // Fecha de expiración del JWT está en el futuro y dentro del rango configurado
             var accessTokenExpiration = body.ExpiresAtUtc;
@@ -224,41 +185,11 @@ public class RefreshTokenUserTest : IntegrationTestBase
         var now = DateTime.UtcNow;
         var revokedDate = now.AddDays(-1);
 
-        var user = new User
-        {
-            Name = "Name",
-            LastName = "LastName",
-            Username = "Username",
-            Email = "mail@mail.com",
-            PasswordHash = "Password"
-        };
-
-        var plainRefreshToken = "";
-
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var jwtSettings = scope.ServiceProvider
-                .GetRequiredService<IOptions<JwtSettings>>()
-                .Value;
-            var refreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
-
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            context.Add(user);
-            await context.SaveChangesAsync();
-
-            var tokenHasher = scope.ServiceProvider
-                .GetRequiredService<IRefreshTokenService>();
-
-            var (refreshToken, token) = tokenHasher.Create(user.Id);
-            plainRefreshToken = token;
-            refreshToken.CreatedAtUtc = now.AddDays(-2);
-            refreshToken.ExpiresAtUtc = now.AddDays(refreshTokenExpirationDays - 2);
-            refreshToken.RevokedAtUtc = revokedDate;
-            context.Add(refreshToken);
-            await context.SaveChangesAsync();
-        }
+        var user = await DataFactory.CreateUserAsync();
+        var (_, plainRefreshToken) = await DataFactory.CreateRefreshTokenAsync(
+            user.Id,
+            createdAgo: TimeSpan.FromDays(2),
+            revokedAtUtc: revokedDate);
 
         using var client = Fixture.Factory.CreateClient();
 
@@ -284,9 +215,10 @@ public class RefreshTokenUserTest : IntegrationTestBase
                 .CountAsync(rt => rt.UserId == user.Id && !rt.RevokedAtUtc.HasValue);
             Assert.Equal(0, activeRefreshToken);
 
-            var revokedRefreshToken = context.RefreshTokens
-                .FirstOrDefault(rt =>  rt.UserId == user.Id && rt.RevokedAtUtc.HasValue);
+            var revokedRefreshToken = await context.RefreshTokens
+                .SingleOrDefaultAsync(rt =>  rt.UserId == user.Id && rt.RevokedAtUtc.HasValue);
             Assert.NotNull(revokedRefreshToken);
+            Assert.True(revokedRefreshToken.ExpiresAtUtc > now);
             Assert.Equal(revokedDate, revokedRefreshToken.RevokedAtUtc);
         }
 
@@ -298,47 +230,18 @@ public class RefreshTokenUserTest : IntegrationTestBase
     public async Task RefreshTokenAsync_WhenTokenIsExpired_ReturnsUnauthorized()
     {
         // Arrange
-        var now = DateTime.UtcNow;
-
-        var user = new User
-        {
-            Name = "Name",
-            LastName = "LastName",
-            Username = "Username",
-            Email = "mail@mail.com",
-            PasswordHash = "Password"
-        };
-
-        var plainRefreshToken = "";
-
-        await using (var scope = Fixture.Factory.Services.CreateAsyncScope())
-        {
-            var jwtSettings = scope.ServiceProvider
-                .GetRequiredService<IOptions<JwtSettings>>()
-                .Value;
-            var refreshTokenExpirationDays = jwtSettings.RefreshTokenExpirationDays;
-
-            var context = scope.ServiceProvider
-                .GetRequiredService<ApplicationDbContext>();
-
-            context.Add(user);
-            await context.SaveChangesAsync();
-
-            var tokenHasher = scope.ServiceProvider
-                .GetRequiredService<IRefreshTokenService>();
-
-            var (refreshToken, token) = tokenHasher.Create(user.Id);
-            plainRefreshToken = token;
-            refreshToken.CreatedAtUtc = now.AddDays(-2 * refreshTokenExpirationDays);
-            refreshToken.ExpiresAtUtc = now.AddDays(-1 * refreshTokenExpirationDays);
-            context.Add(refreshToken);
-            await context.SaveChangesAsync();
-        }
+        var user = await DataFactory.CreateUserAsync();
+        var (_, plainRefreshToken) = await DataFactory.CreateRefreshTokenAsync(
+            user.Id,
+            createdAgo: TimeSpan.FromDays(14),
+            expiredAgo: TimeSpan.FromDays(7));
 
         using var client = Fixture.Factory.CreateClient();
 
         using var request = new HttpRequestMessage(HttpMethod.Post, _url);
         request.Headers.Add("Cookie", $"refreshToken={plainRefreshToken}");
+
+        var now = DateTime.UtcNow;
 
         // Act
         using var response = await client.SendAsync(request);
@@ -360,8 +263,9 @@ public class RefreshTokenUserTest : IntegrationTestBase
             Assert.Equal(0, activeRefreshToken);
 
             var expiredRefreshToken = context.RefreshTokens
-                .FirstOrDefault(rt => rt.UserId == user.Id && rt.RevokedAtUtc.HasValue);
+                .SingleOrDefault(rt => rt.UserId == user.Id && rt.RevokedAtUtc.HasValue);
             Assert.NotNull(expiredRefreshToken);
+            Assert.True(expiredRefreshToken.ExpiresAtUtc < now);
             Assert.True(expiredRefreshToken.RevokedAtUtc > now);
         }
 
