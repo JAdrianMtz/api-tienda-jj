@@ -1,5 +1,6 @@
 ﻿using Api.Dtos;
 using Api.Services;
+using ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
 using Core.Entities;
 using Core.Errors;
 using Core.Interfaces;
@@ -23,67 +24,47 @@ public class LoginUserTests
             Password = "password"
         };
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync((User?)null);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
         Assert.Equal(LoginUserError.InvalidCredentials, failure.Error);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
                 cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()),
             Times.Never);
-        accessTokenServiceMock
+        context.AccessTokenServiceMock
             .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock
+        context.RefreshTokenServiceMock
             .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Never);
@@ -109,74 +90,54 @@ public class LoginUserTests
             PasswordHash = "password-hash"
         };
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.Failed);
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
         Assert.Equal(LoginUserError.InvalidCredentials, failure.Error);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
                 cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
                 user.PasswordHash,
                 userLoginDto.Password),
             Times.Once);
-        accessTokenServiceMock
+        context.AccessTokenServiceMock
             .Verify(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()),
             Times.Never);
-        refreshTokenServiceMock
+        context.RefreshTokenServiceMock
             .Verify(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()),
             Times.Never);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Never);
-        unitOfWorkMock
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Never);
@@ -225,103 +186,87 @@ public class LoginUserTests
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 1;
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
-        unitOfWorkMock
+
+        context.UnitOfWorkMock
             .Setup(uow => uow.SaveAsync(
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(affectedRows);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()))
             .Callback<RefreshToken>(rt => capturedRefreshToken = rt);
 
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.SuccessRehashNeeded);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()))
             .Returns(newPasswordHash);
-        accessTokenServiceMock
+
+        context.AccessTokenServiceMock
             .Setup(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()))
             .Returns((accessToken, expiration));
-        refreshTokenServiceMock
+
+        context.RefreshTokenServiceMock
             .Setup(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()))
             .Returns((refreshToken, plainRefreshToken));
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var success = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Success>(result);
         Assert.NotNull(success.Value);
         Assert.Equivalent(loginResponseDto, success.Value);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
                 cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
                 oldPasswordHash,
                 userLoginDto.Password),
             Times.Once);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.HashPassword(
                 user,
                 userLoginDto.Password),
             Times.Once);
         Assert.Equal(newPasswordHash, user.PasswordHash);
-        accessTokenServiceMock
+        context.AccessTokenServiceMock
             .Verify(accessTokenService => accessTokenService.Build(
                 user),
             Times.Once);
-        refreshTokenServiceMock
+        context.RefreshTokenServiceMock
             .Verify(refreshTokenService => refreshTokenService.Create(
                 user.Id),
             Times.Once);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
         Assert.Same(refreshToken, capturedRefreshToken);
-        unitOfWorkMock
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Once);
@@ -370,76 +315,60 @@ public class LoginUserTests
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 0;
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
-        unitOfWorkMock
+
+        context.UnitOfWorkMock
             .Setup(uow => uow.SaveAsync(
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(affectedRows);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()))
             .Callback<RefreshToken>(rt => capturedRefreshToken = rt);
 
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.SuccessRehashNeeded);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()))
             .Returns(newPasswordHash);
-        accessTokenServiceMock
+
+        context.AccessTokenServiceMock
             .Setup(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()))
             .Returns((accessToken, expiration));
-        refreshTokenServiceMock
+
+        context.RefreshTokenServiceMock
             .Setup(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()))
             .Returns((refreshToken, plainRefreshToken));
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
         Assert.Equal(LoginUserError.PersistenceError, failure.Error);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
-        Assert.NotNull(capturedRefreshToken);
-        unitOfWorkMock
+        Assert.Same(refreshToken, capturedRefreshToken);
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Once);
@@ -488,76 +417,60 @@ public class LoginUserTests
         RefreshToken? capturedRefreshToken = null;
         var persistenceError = PersistenceError.DatabaseError;
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
-        unitOfWorkMock
+
+        context.UnitOfWorkMock
             .Setup(uow => uow.SaveAsync(
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(persistenceError);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()))
             .Callback<RefreshToken>(rt => capturedRefreshToken = rt);
 
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.SuccessRehashNeeded);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()))
             .Returns(newPasswordHash);
-        accessTokenServiceMock
+
+        context.AccessTokenServiceMock
             .Setup(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()))
             .Returns((accessToken, expiration));
-        refreshTokenServiceMock
+
+        context.RefreshTokenServiceMock
             .Setup(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()))
             .Returns((refreshToken, plainRefreshToken));
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
         Assert.Equal(LoginUserError.PersistenceError, failure.Error);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
-        Assert.NotNull(capturedRefreshToken);
-        unitOfWorkMock
+        Assert.Same(refreshToken, capturedRefreshToken);
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Once);
@@ -605,98 +518,82 @@ public class LoginUserTests
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 1;
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
-        unitOfWorkMock
+
+        context.UnitOfWorkMock
             .Setup(uow => uow.SaveAsync(
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(affectedRows);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()))
             .Callback<RefreshToken>(rt => capturedRefreshToken = rt);
 
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.Success);
-        accessTokenServiceMock
+
+        context.AccessTokenServiceMock
             .Setup(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()))
             .Returns((accessToken, expiration));
-        refreshTokenServiceMock
+
+        context.RefreshTokenServiceMock
             .Setup(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()))
             .Returns((refreshToken, plainRefreshToken));
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var success = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Success>(result);
         Assert.NotNull(success.Value);
         Assert.Equivalent(loginResponseDto, success.Value);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Verify(userRepository => userRepository.GetByUsernameAsync(
                 userLoginDto.Username,
                 cancellationToken,
                 It.IsAny<bool>()),
             Times.Once);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
                 passwordHash,
                 userLoginDto.Password),
             Times.Once);
-        passwordHasherMock
+        context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.HashPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>()),
             Times.Never);
         Assert.Equal(passwordHash, user.PasswordHash);
-        accessTokenServiceMock
+        context.AccessTokenServiceMock
             .Verify(accessTokenService => accessTokenService.Build(
                 user),
             Times.Once);
-        refreshTokenServiceMock
+        context.RefreshTokenServiceMock
             .Verify(refreshTokenService => refreshTokenService.Create(
                 user.Id),
             Times.Once);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
         Assert.Same(refreshToken, capturedRefreshToken);
-        unitOfWorkMock
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Once);
@@ -744,71 +641,55 @@ public class LoginUserTests
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 0;
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
-        unitOfWorkMock
+
+        context.UnitOfWorkMock
             .Setup(uow => uow.SaveAsync(
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(affectedRows);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()))
             .Callback<RefreshToken>(rt => capturedRefreshToken = rt);
 
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.Success);
-        accessTokenServiceMock
+
+        context.AccessTokenServiceMock
             .Setup(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()))
             .Returns((accessToken, expiration));
-        refreshTokenServiceMock
+
+        context.RefreshTokenServiceMock
             .Setup(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()))
             .Returns((refreshToken, plainRefreshToken));
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
         Assert.Equal(LoginUserError.PersistenceError, failure.Error);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
-        Assert.NotNull(capturedRefreshToken);
-        unitOfWorkMock
+        Assert.Same(refreshToken, capturedRefreshToken);
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Once);
@@ -856,71 +737,55 @@ public class LoginUserTests
         RefreshToken? capturedRefreshToken = null;
         var persistenceError = PersistenceError.DatabaseError;
 
-        var unitOfWorkMock = new Mock<IUnitOfWork>();
-        var userRepositoryMock = new Mock<IUserRepository>();
-        var refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
+        var context = new UserServiceTestContext();
 
-        unitOfWorkMock
-            .Setup(uow => uow.Users)
-            .Returns(userRepositoryMock.Object);
-        userRepositoryMock
+        context.UserRepositoryMock
             .Setup(userRepository => userRepository.GetByUsernameAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>(),
                 It.IsAny<bool>()))
             .ReturnsAsync(user);
-        unitOfWorkMock
+
+        context.UnitOfWorkMock
             .Setup(uow => uow.SaveAsync(
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(persistenceError);
 
-        unitOfWorkMock
-            .Setup(uow => uow.RefreshTokens)
-            .Returns(refreshTokenRepositoryMock.Object);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Setup(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()))
             .Callback<RefreshToken>(rt => capturedRefreshToken = rt);
 
-        var passwordHasherMock = new Mock<IPasswordHasher<User>>();
-        var accessTokenServiceMock = new Mock<IAccessTokenService>();
-        var refreshTokenServiceMock = new Mock<IRefreshTokenService>();
-        var refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
-
-        passwordHasherMock
+        context.PasswordHasherMock
             .Setup(passwordHasher => passwordHasher.VerifyHashedPassword(
                 It.IsAny<User>(),
                 It.IsAny<string>(),
                 It.IsAny<string>()))
             .Returns(PasswordVerificationResult.Success);
-        accessTokenServiceMock
+
+        context.AccessTokenServiceMock
             .Setup(accessTokenService => accessTokenService.Build(
                 It.IsAny<User>()))
             .Returns((accessToken, expiration));
-        refreshTokenServiceMock
+
+        context.RefreshTokenServiceMock
             .Setup(refreshTokenService => refreshTokenService.Create(
                 It.IsAny<int>()))
             .Returns((refreshToken, plainRefreshToken));
 
-        var userService = new UserService(
-            unitOfWorkMock.Object,
-            passwordHasherMock.Object,
-            accessTokenServiceMock.Object,
-            refreshTokenServiceMock.Object,
-            refreshTokenHasherMock.Object);
-
         // Act
-        var result = await userService.LoginAsync(userLoginDto, cancellationToken);
+        var result = await context.UserService
+            .LoginAsync(userLoginDto, cancellationToken);
 
         // Assert
         var failure = Assert.IsType<OperationResult<LoginUserError, LoginResponseDto>.Failure>(result);
         Assert.Equal(LoginUserError.PersistenceError, failure.Error);
-        refreshTokenRepositoryMock
+        context.RefreshTokenRepositoryMock
             .Verify(refreshTokenRepository => refreshTokenRepository.Add(
                 It.IsAny<RefreshToken>()),
             Times.Once);
-        Assert.NotNull(capturedRefreshToken);
-        unitOfWorkMock
+        Assert.Same(refreshToken, capturedRefreshToken);
+        context.UnitOfWorkMock
             .Verify(uow => uow.SaveAsync(
                 cancellationToken),
             Times.Once);
