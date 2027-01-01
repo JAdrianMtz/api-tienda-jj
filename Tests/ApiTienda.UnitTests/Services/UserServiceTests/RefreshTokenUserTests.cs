@@ -1,4 +1,5 @@
 ﻿using Api.Dtos;
+using ApiTienda.UnitTests.Helpers;
 using ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
 using Core.Entities;
 using Core.Errors;
@@ -74,8 +75,10 @@ public class RefreshTokenUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var refreshToken = new RefreshToken
         {
             TokenHash = tokenHash,
@@ -141,8 +144,10 @@ public class RefreshTokenUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var yesterdayUtc = DateTime.UtcNow.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshToken = new RefreshToken
         {
             TokenHash = tokenHash,
@@ -214,8 +219,10 @@ public class RefreshTokenUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var yesterdayUtc = DateTime.UtcNow.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshToken = new RefreshToken
         {
             TokenHash = tokenHash,
@@ -269,8 +276,10 @@ public class RefreshTokenUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var yesterdayUtc = DateTime.UtcNow.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshToken = new RefreshToken
         {
             TokenHash = tokenHash,
@@ -322,20 +331,14 @@ public class RefreshTokenUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = "password-hash"
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
 
         var cookieToken = "cookie-refresh-token";
         var prevTokenHash = "prev-refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,
@@ -444,20 +447,14 @@ public class RefreshTokenUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = "password-hash"
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
 
         var cookieToken = "cookie-refresh-token";
         var prevTokenHash = "prev-refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,
@@ -547,20 +544,14 @@ public class RefreshTokenUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = "password-hash"
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
 
         var cookieToken = "cookie-refresh-token";
         var prevTokenHash = "prev-refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,

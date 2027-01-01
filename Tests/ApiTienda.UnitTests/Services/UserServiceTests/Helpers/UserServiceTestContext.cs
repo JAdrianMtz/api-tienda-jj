@@ -6,7 +6,7 @@ using Moq;
 
 namespace ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
 
-internal class UserServiceTestContext
+public class UserServiceTestContext
 {
     public Mock<IUnitOfWork> UnitOfWorkMock { get; } = new();
     public Mock<IUserRepository> UserRepositoryMock { get; } = new();

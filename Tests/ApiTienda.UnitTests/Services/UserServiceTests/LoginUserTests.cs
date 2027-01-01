@@ -1,9 +1,8 @@
 ﻿using Api.Dtos;
-using Api.Services;
+using ApiTienda.UnitTests.Helpers;
 using ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
 using Core.Entities;
 using Core.Errors;
-using Core.Interfaces;
 using Core.Results;
 using Core.Results.UserErrors;
 using Microsoft.AspNetCore.Identity;
@@ -18,11 +17,7 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
 
         var context = new UserServiceTestContext();
 
@@ -75,20 +70,8 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = "password-hash"
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
+        var user = UserServiceTestDataFactory.CreateUser();
 
         var context = new UserServiceTestContext();
 
@@ -148,24 +131,15 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
         var oldPasswordHash = "old-password-hash";
         var newPasswordHash = "new-password-hash";
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = oldPasswordHash
-        };
+        var user = UserServiceTestDataFactory
+            .CreateUser(passwordHash: oldPasswordHash);
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var accessToken = "access-token";
         var plainRefreshToken = "plain-refresh-token";
         var refreshTokenHash = "refresh-token-hash";
@@ -183,6 +157,7 @@ public class LoginUserTests
             RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = expiration
         };
+
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 1;
 
@@ -277,24 +252,15 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
         var oldPasswordHash = "old-password-hash";
         var newPasswordHash = "new-password-hash";
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = oldPasswordHash
-        };
+        var user = UserServiceTestDataFactory
+            .CreateUser(passwordHash: oldPasswordHash);
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var accessToken = "access-token";
         var plainRefreshToken = "plain-refresh-token";
         var refreshTokenHash = "refresh-token-hash";
@@ -312,6 +278,7 @@ public class LoginUserTests
             RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = expiration
         };
+
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 0;
 
@@ -379,24 +346,15 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
         var oldPasswordHash = "old-password-hash";
         var newPasswordHash = "new-password-hash";
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = oldPasswordHash
-        };
+        var user = UserServiceTestDataFactory
+            .CreateUser(passwordHash: oldPasswordHash);
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var accessToken = "access-token";
         var plainRefreshToken = "plain-refresh-token";
         var refreshTokenHash = "refresh-token-hash";
@@ -414,6 +372,7 @@ public class LoginUserTests
             RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = expiration
         };
+
         RefreshToken? capturedRefreshToken = null;
         var persistenceError = PersistenceError.DatabaseError;
 
@@ -481,23 +440,12 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
-        var passwordHash = "password-hash";
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = passwordHash
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
+        var user = UserServiceTestDataFactory.CreateUser();
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var accessToken = "access-token";
         var plainRefreshToken = "plain-refresh-token";
         var refreshTokenHash = "refresh-token-hash";
@@ -515,6 +463,7 @@ public class LoginUserTests
             RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = expiration
         };
+
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 1;
 
@@ -571,7 +520,7 @@ public class LoginUserTests
         context.PasswordHasherMock
             .Verify(passwordHasher => passwordHasher.VerifyHashedPassword(
                 user,
-                passwordHash,
+                user.PasswordHash,
                 userLoginDto.Password),
             Times.Once);
         context.PasswordHasherMock
@@ -579,7 +528,6 @@ public class LoginUserTests
                 It.IsAny<User>(),
                 It.IsAny<string>()),
             Times.Never);
-        Assert.Equal(passwordHash, user.PasswordHash);
         context.AccessTokenServiceMock
             .Verify(accessTokenService => accessTokenService.Build(
                 user),
@@ -604,23 +552,12 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
-        var passwordHash = "password-hash";
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = passwordHash
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
+        var user = UserServiceTestDataFactory.CreateUser();
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var accessToken = "access-token";
         var plainRefreshToken = "plain-refresh-token";
         var refreshTokenHash = "refresh-token-hash";
@@ -638,6 +575,7 @@ public class LoginUserTests
             RefreshToken = plainRefreshToken,
             RefreshTokenExpiresAtUtc = expiration
         };
+
         RefreshToken? capturedRefreshToken = null;
         var affectedRows = 0;
 
@@ -700,23 +638,12 @@ public class LoginUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userLoginDto = new UserLoginDto
-        {
-            Username = "username",
-            Password = "password"
-        };
-        var passwordHash = "password-hash";
-        var user = new User
-        {
-            Id = 1,
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            PasswordHash = passwordHash
-        };
+        var userLoginDto = UserServiceTestDataFactory.CreateUserLoginDto();
+        var user = UserServiceTestDataFactory.CreateUser();
+
         var nowUtc = DateTime.UtcNow;
         var expiration = nowUtc.AddDays(1);
+
         var accessToken = "access-token";
         var plainRefreshToken = "plain-refresh-token";
         var refreshTokenHash = "refresh-token-hash";

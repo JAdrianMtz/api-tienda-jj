@@ -1,11 +1,8 @@
-﻿using Api.Services;
-using ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
+﻿using ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
 using Core.Entities;
 using Core.Errors;
-using Core.Interfaces;
 using Core.Results;
 using Core.Results.UserErrors;
-using Microsoft.AspNetCore.Identity;
 using Moq;
 
 namespace ApiTienda.UnitTests.Services.UserServiceTests;
@@ -63,8 +60,10 @@ public class LogoutUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var yesterdayUtc = DateTime.UtcNow.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,
@@ -119,9 +118,11 @@ public class LogoutUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var yesterdayUtc = nowUtc.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,
@@ -182,9 +183,11 @@ public class LogoutUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var yesterdayUtc = nowUtc.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,
@@ -236,9 +239,11 @@ public class LogoutUserTests
         var cancellationToken = CancellationToken.None;
         var cookieToken = "plain-refresh-token";
         var tokenHash = "refresh-token-hash";
+
         var nowUtc = DateTime.UtcNow;
         var yesterdayUtc = nowUtc.AddDays(-1);
         var expiration = yesterdayUtc.AddHours(1);
+
         var refreshTokenDb = new RefreshToken
         {
             Id = 1,

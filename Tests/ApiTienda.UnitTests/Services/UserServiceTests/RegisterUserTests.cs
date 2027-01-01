@@ -1,4 +1,5 @@
 ﻿using Api.Dtos;
+using ApiTienda.UnitTests.Helpers;
 using ApiTienda.UnitTests.Services.UserServiceTests.Helpers;
 using Core.Authorization;
 using Core.Entities;
@@ -17,21 +18,8 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email"
-        };
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = user.Name,
-            LastName = user.LastName,
-            Username = user.Username,
-            Email = user.Email,
-            Password = "aA123456!"
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
 
         var context = new UserServiceTestContext();
 
@@ -77,14 +65,7 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email",
-            Password = "aA123456!"
-        };
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
 
         var context = new UserServiceTestContext();
 
@@ -137,30 +118,13 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email"
-        };
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = user.Name,
-            LastName = user.LastName,
-            Username = user.Username,
-            Email = user.Email,
-            Password = "aA123456!"
-        };
-        var defaultRole = new Role
-        {
-            Id = 1,
-            Name = AppRoles.DefaultRole.ToString()
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
+        var defaultRole = UserServiceTestDataFactory.CreateRole();
         var hashedPassword = "hashed-password";
-        var affectedRows = 1;
 
         User? capturedUser = null;
+        var affectedRows = 1;
 
         var context = new UserServiceTestContext();
 
@@ -239,30 +203,13 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email"
-        };
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = user.Name,
-            LastName = user.LastName,
-            Username = user.Username,
-            Email = user.Email,
-            Password = "aA123456!"
-        };
-        var defaultRole = new Role
-        {
-            Id = 1,
-            Name = AppRoles.DefaultRole.ToString()
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
+        var defaultRole = UserServiceTestDataFactory.CreateRole();
         var hashedPassword = "hashed-password";
-        var affectedRows = 0;
 
         User? capturedUser = null;
+        var affectedRows = 0;
 
         var context = new UserServiceTestContext();
 
@@ -317,30 +264,13 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email"
-        };
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = user.Name,
-            LastName = user.LastName,
-            Username = user.Username,
-            Email = user.Email,
-            Password = "aA123456!"
-        };
-        var defaultRole = new Role
-        {
-            Id = 1,
-            Name = AppRoles.DefaultRole.ToString()
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
+        var defaultRole = UserServiceTestDataFactory.CreateRole();
         var hashedPassword = "hashed-password";
-        var persistenceError = PersistenceError.UniqueConstraintViolation;
 
         User? capturedUser = null;
+        var persistenceError = PersistenceError.UniqueConstraintViolation;
 
         var context = new UserServiceTestContext();
 
@@ -395,30 +325,13 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email"
-        };
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = user.Name,
-            LastName = user.LastName,
-            Username = user.Username,
-            Email = user.Email,
-            Password = "aA123456!"
-        };
-        var defaultRole = new Role
-        {
-            Id = 1,
-            Name = AppRoles.DefaultRole.ToString()
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
+        var defaultRole = UserServiceTestDataFactory.CreateRole();
         var hashedPassword = "hashed-password";
-        var persistenceError = PersistenceError.ConcurrencyConflict;
 
         User? capturedUser = null;
+        var persistenceError = PersistenceError.ConcurrencyConflict;
 
         var context = new UserServiceTestContext();
 
@@ -473,30 +386,13 @@ public class RegisterUserTests
     {
         // Arrange
         var cancellationToken = CancellationToken.None;
-        var user = new User
-        {
-            Name = "name",
-            LastName = "lastname",
-            Username = "username",
-            Email = "email"
-        };
-        var userRegisterDto = new UserRegisterDto
-        {
-            Name = user.Name,
-            LastName = user.LastName,
-            Username = user.Username,
-            Email = user.Email,
-            Password = "aA123456!"
-        };
-        var defaultRole = new Role
-        {
-            Id = 1,
-            Name = AppRoles.DefaultRole.ToString()
-        };
+        var user = UserServiceTestDataFactory.CreateUser();
+        var userRegisterDto = UserServiceTestDataFactory.CreateUserRegisterDto();
+        var defaultRole = UserServiceTestDataFactory.CreateRole();
         var hashedPassword = "hashed-password";
-        var persistenceError = PersistenceError.DatabaseError;
 
         User? capturedUser = null;
+        var persistenceError = PersistenceError.DatabaseError;
 
         var context = new UserServiceTestContext();
 
